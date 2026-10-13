@@ -1,0 +1,239 @@
+"""Department officer tools for the pilot pension workflow.
+
+The portal remains the system of record. These tools expose only applications
+in the configured pilot and record decisions through the portal's audit helper.
+"""
+
+from sevasetu import portal
+from sevasetu.mcp import common
+from sevasetu.auth import oauth
+from pydantic import StrictBool, StrictInt
+
+
+STATUSES = ("PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "DEEMED_APPROVED")
+DECISIONS = ("APPROVED", "REJECTED")
+
+
+def _officer():
+    principal = common.current_principal("officer")
+    # The supplied portal has one departmental account, rather than an officer
+    # directory. A correctly signed officer token must still name that account.
+    if principal.role != "officer" or principal.identity != portal.ADMIN_USERNAME:
+        raise common.ToolError("forbidden", "Department officer access is required.")
+    return principal
+
+
+def _blocks(block=""):
+    allowed = common.enabled_blocks()
+    if not isinstance(block, str):
+        raise common.ToolError("invalid_input", "Block must be a pilot block name.")
+    block = block.strip()
+    if block:
+        if block not in allowed:
+            raise common.ToolError("forbidden", "This block is outside the enabled pilot.")
+        return (block,)
+    return allowed
+
+
+def _application_id(application_id):
+    if type(application_id) is not int or not 1 <= application_id <= 2147483647:
+        raise common.ToolError("invalid_input", "Application ID must be a positive integer.")
+    return application_id
+
+
+def _timestamp(value):
+    return value.isoformat() if hasattr(value, "isoformat") else value
+
+
+def _masked(value):
+    value = str(value or "")
+    return "*" * max(0, len(value) - 4) + value[-4:] if value else ""
+
+
+def _audit_actor(actor):
+    actor = str(actor or "")
+    if actor.startswith(("applicant:", "citizen:")):
+        prefix, mobile = actor.split(":", 1)
+        return prefix + ":" + _masked(mobile)
+    return actor
+
+
+@common.safe_tool
+def officer_list_applications(
+    block: str = "", status: str = "PENDING", page: StrictInt = 1, page_size: StrictInt = 25
+) -> dict:
+    """List a page of pilot applications, oldest first, for a chosen status.
+
+    Leave block empty to include all enabled pilot blocks. Status may be PENDING,
+    APPROVED, REJECTED, WITHDRAWN or DEEMED_APPROVED. The queue excludes financial
+    and contact details; use application detail for the masked review fields.
+    """
+    _officer()
+    blocks = _blocks(block)
+    if not isinstance(status, str) or status.strip().upper() not in STATUSES:
+        raise common.ToolError("invalid_input", "Choose a valid application status.")
+    status = status.strip().upper()
+    if type(page) is not int or not 1 <= page <= 1000000:
+        raise common.ToolError("invalid_input", "Page must be between 1 and 1000000.")
+    if type(page_size) is not int or not 1 <= page_size <= 100:
+        raise common.ToolError("invalid_input", "Page size must be between 1 and 100.")
+    offset = (page - 1) * page_size
+    with common.transaction() as (_, cur):
+        cur.execute(
+            "SELECT count(*) FROM applications WHERE block IN %s AND status = %s",
+            (blocks, status),
+        )
+        total = cur.fetchone()[0]
+        cur.execute(
+            "SELECT id, application_no, applicant_name, village, block, status, "
+            "submitted_at, (doc_path IS NOT NULL AND doc_path <> '') "
+            "FROM applications WHERE block IN %s AND status = %s "
+            "ORDER BY submitted_at ASC, id ASC LIMIT %s OFFSET %s",
+            (blocks, status, page_size, offset),
+        )
+        rows = cur.fetchall()
+    applications = [
+        {
+            "application_id": row[0],
+            "application_no": row[1],
+            "applicant_name": row[2],
+            "village": row[3],
+            "block": row[4],
+            "status": row[5],
+            "submitted_at": _timestamp(row[6]),
+            "has_age_proof": bool(row[7]),
+        }
+        for row in rows
+    ]
+    return {
+        "ok": True,
+        "applications": applications,
+        "status": status,
+        "blocks": list(blocks),
+        "page": page,
+        "page_size": page_size,
+        "total": total,
+        "has_more": offset + len(applications) < total,
+    }
+
+
+@common.safe_tool
+def officer_get_application(application_id: StrictInt) -> dict:
+    """Review an authorized pilot application and its audit history.
+
+    Contact and bank numbers are masked. Age-proof files remain on the portal;
+    the returned portal URL requires a separate department portal sign-in.
+    """
+    _officer()
+    application_id = _application_id(application_id)
+    blocks = _blocks()
+    with common.transaction() as (_, cur):
+        cur.execute(
+            "SELECT id, application_no, applicant_name, mobile, dob, gender, "
+            "marital_status, husband_name, village, block, bank_account, ifsc, "
+            "(doc_path IS NOT NULL AND doc_path <> ''), status, submitted_at, "
+            "decided_at, decided_by FROM applications WHERE id = %s AND block IN %s",
+            (application_id, blocks),
+        )
+        row = cur.fetchone()
+        if not row:
+            raise common.ToolError("not_found", "Application not found.")
+        cur.execute(
+            "SELECT at, action, actor, note FROM audit_log WHERE application_id = %s "
+            "ORDER BY at ASC, id ASC",
+            (application_id,),
+        )
+        audit_rows = cur.fetchall()
+    application = {
+        "application_id": row[0],
+        "application_no": row[1],
+        "applicant_name": row[2],
+        "mobile": _masked(row[3]),
+        "dob": _timestamp(row[4]),
+        "gender": row[5],
+        "marital_status": row[6],
+        "husband_name": row[7],
+        "village": row[8],
+        "block": row[9],
+        "bank_account": _masked(row[10]),
+        "ifsc": row[11],
+        "has_age_proof": bool(row[12]),
+        "status": row[13],
+        "submitted_at": _timestamp(row[14]),
+        "decided_at": _timestamp(row[15]),
+        "decided_by": row[16],
+    }
+    audit = [
+        {
+            "at": _timestamp(entry[0]),
+            "action": entry[1],
+            "actor": _audit_actor(entry[2]),
+            "note": entry[3] or "",
+        }
+        for entry in audit_rows
+    ]
+    return {
+        "ok": True,
+        "application": application,
+        "audit": audit,
+        "portal_url": oauth.ISSUER + "/admin/application/%d" % application_id,
+    }
+
+
+@common.safe_tool
+def officer_decide_application(
+    application_id: StrictInt, decision: str, reason: str, confirmed: StrictBool = False
+) -> dict:
+    """Approve or reject a pending pilot application after explicit confirmation.
+
+    First review the application and age proof in the department portal. Provide
+    a clear reason (1-500 characters) for either decision, then set confirmed to
+    true only after the officer explicitly confirms that decision and reason.
+    A decision cannot overwrite a withdrawal, prior decision or deemed approval.
+    """
+    principal = _officer()
+    application_id = _application_id(application_id)
+    blocks = _blocks()
+    if not isinstance(decision, str) or decision.strip().upper() not in DECISIONS:
+        raise common.ToolError("invalid_input", "Decision must be APPROVED or REJECTED.")
+    decision = decision.strip().upper()
+    if not isinstance(reason, str) or not reason.strip() or len(reason.strip()) > 500:
+        raise common.ToolError("invalid_input", "A reason of 1 to 500 characters is required.")
+    reason = reason.strip()
+    if confirmed is not True:
+        raise common.ToolError("confirmation_required", "Explicit officer confirmation is required.")
+    decided_at = portal.now_ist()
+    with common.transaction() as (_, cur):
+        # PostgreSQL reevaluates the pending predicate after acquiring its row
+        # lock. Only one competing decision/withdrawal/scheduler can succeed.
+        cur.execute(
+            "UPDATE applications SET status = %s, decided_at = %s, decided_by = %s "
+            "WHERE id = %s AND block IN %s AND status = 'PENDING' "
+            "RETURNING application_no",
+            (decision, decided_at, principal.identity, application_id, blocks),
+        )
+        row = cur.fetchone()
+        if not row:
+            cur.execute(
+                "SELECT id FROM applications WHERE id = %s AND block IN %s",
+                (application_id, blocks),
+            )
+            if not cur.fetchone():
+                raise common.ToolError("not_found", "Application not found.")
+            raise common.ToolError("not_pending", "Only a pending application can be decided.")
+        portal.write_audit(cur, application_id, decision, principal.subject, reason)
+    return {
+        "ok": True,
+        "application_id": application_id,
+        "application_no": row[0],
+        "status": decision,
+        "decided_at": _timestamp(decided_at),
+        "decided_by": principal.identity,
+    }
+
+
+def register_tools(server):
+    """Register only officer tools on a Python MCP SDK v1 FastMCP server."""
+    server.tool()(officer_list_applications)
+    server.tool()(officer_get_application)
+    server.tool()(officer_decide_application)

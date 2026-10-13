@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Attach age proof for your assistant</h2>
+{% if uploaded %}
+<p>Your document is attached. Return to your assistant to review the application.</p>
+{% else %}
+<p>Choose your age proof (JPG, PNG or PDF, up to 5 MB). This link expires after ten minutes.</p>
+<form method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Age proof <input type="file" name="document" accept=".jpg,.jpeg,.png,.pdf" required></label>
+<button type="submit">Attach document</button>
+</form>
+{% endif %}
+{% endblock %}

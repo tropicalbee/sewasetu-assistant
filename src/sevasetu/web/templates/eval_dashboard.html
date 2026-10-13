@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Assistant evaluation dashboard</h2>
+<p>These invented citizens exercise deterministic scripted scenarios through a
+real Python MCP SDK client using Streamable HTTP. The database is an isolated
+synthetic fixture. The tool interactions below are scripted transcripts;
+actual LLM conversations and external-model evaluations are <strong>pending</strong>.</p>
+<p class="note">Only synthetic persona descriptions and redacted tool summaries
+are published. Tokens, phone numbers, bank details, proof files and database rows
+are excluded. Docker, WSL, real PostgreSQL and container tests remain pending.</p>
+<p class="note">The assisted/shared-phone scenario verifies scripted submission
+ownership and applicant-name preservation. It does not evaluate conversational
+assistance or portal sign-in/session transitions; those are separate checks.</p>
+{% if report %}
+<p><strong>{{ report.summary.passed }} passed / {{ report.summary.total }} scenarios</strong>
+&middot; {{ report.summary.failed }} failed &middot; Run at {{ report.generated_at }} (UTC)</p>
+{% for scenario in report.scenarios %}
+<details style="margin:18px 0;border-top:1px solid #ccd;padding-top:12px">
+<summary><strong>{{ scenario.persona.name }}</strong> &mdash; {{ scenario.status }}</summary>
+<p>{{ scenario.persona.age }} years old, {{ scenario.persona.village }},
+{{ scenario.persona.block }}. Language: {{ scenario.persona.language }}.</p>
+<p>{{ scenario.persona.manner }} {{ scenario.persona.goal }}</p>
+<p><strong>Expected database outcome:</strong> {{ scenario.persona.db_expectations|join('; ') }}</p>
+{% if scenario.failure_code %}<p>Execution failure: {{ scenario.failure_code }}.
+Raw errors are withheld to protect credentials and personal information.</p>{% endif %}
+<h3>Scripted tool interaction transcript</h3>
+<div style="overflow:auto"><table class="tbl">
+<thead><tr><th>Actor / tool</th><th>Safe arguments</th><th>Safe result</th></tr></thead>
+<tbody>{% for turn in scenario.transcript %}<tr><td>{{ turn.actor }}<br>{{ turn.tool }}</td>
+<td><pre style="white-space:pre-wrap">{{ turn.arguments|tojson(indent=2) }}</pre></td>
+<td><pre style="white-space:pre-wrap">{{ turn.result|tojson(indent=2) }}</pre></td></tr>{% endfor %}</tbody>
+</table></div>
+<h3>Assertions and database checks</h3>
+<div style="overflow:auto"><table class="tbl">
+<thead><tr><th>Check</th><th>Expected</th><th>Observed</th><th>Result</th></tr></thead>
+<tbody>{% for check in scenario.checks %}<tr><td>{{ check.name|replace('_',' ') }}</td>
+<td>{{ check.expected }}</td><td>{{ check.observed }}</td>
+<td>{{ 'Passed' if check.passed else 'Failed' }}</td></tr>{% endfor %}</tbody>
+</table></div>
+</details>
+{% endfor %}
+{% else %}
+<p><strong>Unrun: no validated evaluation results are available.</strong></p>
+{% if unavailable %}<p>The report is unavailable or failed validation. No pass rate is claimed.</p>{% endif %}
+{% for persona in personas %}
+<article style="border-top:1px solid #ccd;padding-top:12px;margin-top:16px">
+<h3>{{ persona.name }}</h3>
+<p>{{ persona.age }} years old, {{ persona.village }}, {{ persona.block }}.
+Language: {{ persona.language }}. {{ persona.manner }}</p>
+<p>{{ persona.goal }}</p>
+<p><strong>Expected database outcome:</strong> {{ persona.db_expectations|join('; ') }}</p>
+<p class="note">Scenario has not run.</p>
+</article>
+{% endfor %}
+{% endif %}
+{% endblock %}

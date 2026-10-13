@@ -1,0 +1,79 @@
+name: ${COMPOSE_PROJECT_NAME:-sewasetu-ai-handout}
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${PGDATABASE:-sewasetu}
+      POSTGRES_USER: ${PGUSER:-sewasetu}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set a private DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/seed/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  app:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/portal.Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      TZ: Asia/Kolkata
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set a private ADMIN_PASSWORD}
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ${PGDATABASE:-sewasetu}
+      PGUSER: ${PGUSER:-sewasetu}
+      PGPASSWORD: ${DB_PASSWORD:?Set a private DB_PASSWORD}
+      SMS_GATEWAY_URL: http://smsgw:8025
+      UPLOAD_DIR: /var/sewasetu/uploads
+      EVALUATION_REPORT_PATH: /var/sewasetu/evaluations/latest.json
+      SECRET_KEY: ${SECRET_KEY:?Set a private random SECRET_KEY before starting containers}
+      MCP_ENABLED_BLOCKS: ${MCP_ENABLED_BLOCKS:-Sonari,Rajapara}
+      # the address at which people reach this portal; stamped into sign-in tokens and
+      # discovery documents, so it must be the public one when deployed
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+    depends_on:
+      - db
+      - smsgw
+    volumes:
+      - uploads:/var/sewasetu/uploads
+      - applogs:/var/log/sewasetu
+      - ../evaluations/reports:/var/sewasetu/evaluations:ro
+
+  scheduler:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/portal.Dockerfile
+    environment:
+      TZ: Asia/Kolkata
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: ${PGDATABASE:-sewasetu}
+      PGUSER: ${PGUSER:-sewasetu}
+      PGPASSWORD: ${DB_PASSWORD:?Set a private DB_PASSWORD}
+      SMS_GATEWAY_URL: http://smsgw:8025
+    # Run the deemed-approval job once at startup (so a freshly restored
+    # database is brought up to date), then wait until 02:00 IST for each daily run.
+    command: ["python", "-m", "sevasetu.jobs.deemed_approval", "--schedule"]
+    depends_on:
+      - db
+      - smsgw
+    volumes:
+      - applogs:/var/log/sewasetu
+
+  smsgw:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/sms_gateway.Dockerfile
+    # internal only — reached by the app over the docker network and exposed to
+    # users via the app at /__gateway/ (so no second host port is needed)
+    expose:
+      - "8025"
+
+volumes:
+  pgdata:
+  uploads:
+  applogs:
