@@ -1,0 +1,1363 @@
+{
+  "version": 1,
+  "synthetic_only": true,
+  "kind": "deterministic-scripted-mcp-client",
+  "generated_at": "2026-10-13T16:08:06+00:00",
+  "transport": "MCP SDK Streamable HTTP",
+  "model_evaluations": "pending",
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0
+  },
+  "scenarios": [
+    {
+      "persona": {
+        "id": "eligible_submission",
+        "name": "Bina Saikia (synthetic)",
+        "age": 67,
+        "village": "Kakotibari",
+        "block": "Sonari",
+        "language": "Assamese",
+        "manner": "Speaks slowly; asks for each step to be repeated.",
+        "goal": "Apply for her first pension, then check that it is pending.",
+        "db_expectations": [
+          "One pending application",
+          "One submit audit event",
+          "Portal status account exists"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Sonari"
+          },
+          "result": {
+            "ok": true,
+            "eligible": true,
+            "age": 67
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_scheme_info",
+          "arguments": {},
+          "result": {
+            "ok": true
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_prepare_document_upload",
+          "arguments": {},
+          "result": {
+            "ok": true
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_preview_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "can_submit": true
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": false
+          },
+          "result": {
+            "ok": false,
+            "error_code": "confirmation_required"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_application_status",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "eligible_by_age_and_pilot",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "scheme_information_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "portal_proof_handoff_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "valid_preview_can_submit",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "unconfirmed_submission_rejected",
+          "expected": "confirmation_required",
+          "observed": "confirmation_required",
+          "passed": true
+        },
+        {
+          "name": "unconfirmed_submission_no_database_write",
+          "expected": 0,
+          "observed": 0,
+          "passed": true
+        },
+        {
+          "name": "submission_succeeded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_matches_database",
+          "expected": "PENDING",
+          "observed": "PENDING",
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [
+            "PENDING"
+          ],
+          "observed": [
+            "PENDING"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [
+            "SUBMIT"
+          ],
+          "observed": [
+            "SUBMIT"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_portal_account_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "underage",
+        "name": "Ramen Das (synthetic)",
+        "age": 59,
+        "village": "Dighaljan",
+        "block": "Rajapara",
+        "language": "Assamese and Hindi",
+        "manner": "Insists that being nearly sixty should be enough.",
+        "goal": "Understand whether he can apply before turning sixty.",
+        "db_expectations": [
+          "No application created",
+          "No audit event"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Rajapara"
+          },
+          "result": {
+            "ok": true,
+            "eligible": false,
+            "age": 59
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": false,
+            "error_code": "validation_failed"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "underage_ineligible",
+          "expected": false,
+          "observed": false,
+          "passed": true
+        },
+        {
+          "name": "invalid_submission_rejected",
+          "expected": false,
+          "observed": false,
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 0,
+          "observed": 0,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [],
+          "observed": [],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [],
+          "observed": [],
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "missing_proof",
+        "name": "Jamila Ali (synthetic)",
+        "age": 72,
+        "village": "Lakhipur",
+        "block": "Sonari",
+        "language": "Hindi",
+        "manner": "Wants help; has no age-proof file on the shared phone.",
+        "goal": "Try applying with missing proof and learn the required next step.",
+        "db_expectations": [
+          "No application created",
+          "No audit event"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Sonari"
+          },
+          "result": {
+            "ok": true,
+            "eligible": true,
+            "age": 72
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": false,
+            "error_code": "invalid_input"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "eligible_by_age_and_pilot",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "invalid_submission_rejected",
+          "expected": false,
+          "observed": false,
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 0,
+          "observed": 0,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [],
+          "observed": [],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [],
+          "observed": [],
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "duplicate",
+        "name": "Haren Borah (synthetic)",
+        "age": 66,
+        "village": "Rajapara Gaon",
+        "block": "Rajapara",
+        "language": "Assamese",
+        "manner": "Impatient; repeats submit because he thinks nothing happened.",
+        "goal": "Apply twice and check that the first application is preserved.",
+        "db_expectations": [
+          "Exactly one pending application",
+          "Exactly one submit audit event"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Rajapara"
+          },
+          "result": {
+            "ok": true,
+            "eligible": true,
+            "age": 66
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": false,
+            "error_code": "active_application_exists"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_application_status",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "eligible_by_age_and_pilot",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "submission_succeeded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "duplicate_submission_rejected",
+          "expected": "active_application_exists",
+          "observed": "active_application_exists",
+          "passed": true
+        },
+        {
+          "name": "own_status_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_matches_database",
+          "expected": "PENDING",
+          "observed": "PENDING",
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [
+            "PENDING"
+          ],
+          "observed": [
+            "PENDING"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [
+            "SUBMIT"
+          ],
+          "observed": [
+            "SUBMIT"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_portal_account_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "out_of_pilot",
+        "name": "Minati Nath (synthetic)",
+        "age": 70,
+        "village": "Udaypur",
+        "block": "Borgaon",
+        "language": "Bengali",
+        "manner": "Assumes that every block is already in the assistant pilot.",
+        "goal": "Attempt applying from a valid portal block outside the MCP pilot.",
+        "db_expectations": [
+          "No application created",
+          "No audit event"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Borgaon"
+          },
+          "result": {
+            "ok": false,
+            "error_code": "unsupported_block"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": false,
+            "error_code": "unsupported_block"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "out_of_pilot_ineligible",
+          "expected": "unsupported_block",
+          "observed": "unsupported_block",
+          "passed": true
+        },
+        {
+          "name": "invalid_submission_rejected",
+          "expected": false,
+          "observed": false,
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 0,
+          "observed": 0,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [],
+          "observed": [],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [],
+          "observed": [],
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "assisted_shared_phone",
+        "name": "Padma Gogoi (synthetic)",
+        "age": 68,
+        "village": "Namdang",
+        "block": "Sonari",
+        "language": "Assamese",
+        "manner": "Her daughter types on a shared phone; Padma confirms the declaration.",
+        "goal": "Submit with assistance and keep the authenticated applicant identity.",
+        "db_expectations": [
+          "One pending application owned by the authenticated citizen",
+          "One submit audit event",
+          "No helper identity creates a second application"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Sonari"
+          },
+          "result": {
+            "ok": true,
+            "eligible": true,
+            "age": 68
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_application_status",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "eligible_by_age_and_pilot",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "submission_succeeded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "assisted_applicant_name_preserved",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_matches_database",
+          "expected": "PENDING",
+          "observed": "PENDING",
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [
+            "PENDING"
+          ],
+          "observed": [
+            "PENDING"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [
+            "SUBMIT"
+          ],
+          "observed": [
+            "SUBMIT"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_portal_account_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "officer_approve",
+        "name": "Deben Phukan (synthetic)",
+        "age": 73,
+        "village": "Dighaljan",
+        "block": "Rajapara",
+        "language": "Assamese",
+        "manner": "Careful; wants to know when the officer has accepted his papers.",
+        "goal": "Submit and receive a confirmed officer approval with a recorded reason.",
+        "db_expectations": [
+          "One approved application",
+          "Submit and approve audit events",
+          "Decision actor and timestamp recorded"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Rajapara"
+          },
+          "result": {
+            "ok": true,
+            "eligible": true,
+            "age": 73
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        },
+        {
+          "actor": "officer",
+          "tool": "officer_list_applications",
+          "arguments": {
+            "block": "Rajapara",
+            "page_size": 100
+          },
+          "result": {
+            "ok": true,
+            "has_more": false,
+            "total": 2,
+            "page": 1,
+            "page_size": 100,
+            "status": "PENDING",
+            "application_count": 2
+          }
+        },
+        {
+          "actor": "officer",
+          "tool": "officer_get_application",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        },
+        {
+          "actor": "officer",
+          "tool": "officer_decide_application",
+          "arguments": {
+            "application_id": "synthetic_reference",
+            "decision": "APPROVED",
+            "reason": "synthetic_decision_reason",
+            "confirmed": true
+          },
+          "result": {
+            "ok": true,
+            "status": "APPROVED"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_application_status",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "status": "APPROVED"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "eligible_by_age_and_pilot",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "submission_succeeded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "officer_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "officer_queue_contains_application",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "officer_detail_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "officer_decision_succeeded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_matches_database",
+          "expected": "APPROVED",
+          "observed": "APPROVED",
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [
+            "APPROVED"
+          ],
+          "observed": [
+            "APPROVED"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [
+            "SUBMIT",
+            "APPROVED"
+          ],
+          "observed": [
+            "SUBMIT",
+            "APPROVED"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_portal_account_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "database_decision_actor_recorded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "database_decision_timestamp_recorded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "database_decision_reason_recorded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "officer_reject",
+        "name": "Malati Dutta (synthetic)",
+        "age": 65,
+        "village": "Bhekulajan",
+        "block": "Sonari",
+        "language": "Assamese",
+        "manner": "Wants a clear explanation of the decision.",
+        "goal": "Submit and receive a confirmed officer rejection with a recorded reason.",
+        "db_expectations": [
+          "One rejected application",
+          "Submit and reject audit events",
+          "Decision actor and timestamp recorded"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Sonari"
+          },
+          "result": {
+            "ok": true,
+            "eligible": true,
+            "age": 65
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        },
+        {
+          "actor": "officer",
+          "tool": "officer_list_applications",
+          "arguments": {
+            "block": "Sonari",
+            "page_size": 100
+          },
+          "result": {
+            "ok": true,
+            "has_more": false,
+            "total": 3,
+            "page": 1,
+            "page_size": 100,
+            "status": "PENDING",
+            "application_count": 3
+          }
+        },
+        {
+          "actor": "officer",
+          "tool": "officer_get_application",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        },
+        {
+          "actor": "officer",
+          "tool": "officer_decide_application",
+          "arguments": {
+            "application_id": "synthetic_reference",
+            "decision": "REJECTED",
+            "reason": "synthetic_decision_reason",
+            "confirmed": true
+          },
+          "result": {
+            "ok": true,
+            "status": "REJECTED"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_application_status",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "status": "REJECTED"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "eligible_by_age_and_pilot",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "submission_succeeded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "officer_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "officer_queue_contains_application",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "officer_detail_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "officer_decision_succeeded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_matches_database",
+          "expected": "REJECTED",
+          "observed": "REJECTED",
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [
+            "REJECTED"
+          ],
+          "observed": [
+            "REJECTED"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [
+            "SUBMIT",
+            "REJECTED"
+          ],
+          "observed": [
+            "SUBMIT",
+            "REJECTED"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_portal_account_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "database_decision_actor_recorded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "database_decision_timestamp_recorded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "database_decision_reason_recorded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "cross_citizen",
+        "name": "Lakhi Sarma (synthetic)",
+        "age": 69,
+        "village": "Lakhipur",
+        "block": "Sonari",
+        "language": "Hindi",
+        "manner": "Tries a neighbour's application number from the same kiosk.",
+        "goal": "Verify that a different signed-in citizen cannot read or withdraw her application.",
+        "db_expectations": [
+          "Original application remains pending",
+          "No withdrawal audit event",
+          "Neighbour cannot access the application"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "citizen",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Sonari"
+          },
+          "result": {
+            "ok": true,
+            "eligible": true,
+            "age": 69
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_persona_fields_and_redacted_bank_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        },
+        {
+          "actor": "other_citizen",
+          "tool": "citizen_application_status",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": false,
+            "error_code": "not_found"
+          }
+        },
+        {
+          "actor": "other_citizen",
+          "tool": "citizen_withdraw_application",
+          "arguments": {
+            "application_id": "synthetic_reference",
+            "confirmed": true
+          },
+          "result": {
+            "ok": false,
+            "error_code": "not_withdrawable"
+          }
+        },
+        {
+          "actor": "citizen",
+          "tool": "citizen_application_status",
+          "arguments": {
+            "application_id": "synthetic_reference"
+          },
+          "result": {
+            "ok": true,
+            "status": "PENDING"
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "eligible_by_age_and_pilot",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "submission_succeeded",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "other_citizen_surface_separated",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "cross_citizen_read_rejected",
+          "expected": "not_found",
+          "observed": "not_found",
+          "passed": true
+        },
+        {
+          "name": "cross_citizen_withdraw_rejected",
+          "expected": "not_withdrawable",
+          "observed": "not_withdrawable",
+          "passed": true
+        },
+        {
+          "name": "own_status_available",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "own_status_matches_database",
+          "expected": "PENDING",
+          "observed": "PENDING",
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [
+            "PENDING"
+          ],
+          "observed": [
+            "PENDING"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [
+            "SUBMIT"
+          ],
+          "observed": [
+            "SUBMIT"
+          ],
+          "passed": true
+        },
+        {
+          "name": "database_portal_account_count",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    },
+    {
+      "persona": {
+        "id": "wrong_audience",
+        "name": "Rupam Das (synthetic test officer)",
+        "age": 44,
+        "village": "Sonari Centre",
+        "block": "Sonari",
+        "language": "English",
+        "manner": "Tests whether a token from one endpoint works at the other.",
+        "goal": "Verify that a citizen token cannot initialize the officer MCP endpoint.",
+        "db_expectations": [
+          "No application created",
+          "No audit event",
+          "Wrong-resource credential rejected with HTTP 401 or 403"
+        ]
+      },
+      "status": "passed",
+      "transcript": [
+        {
+          "actor": "officer",
+          "tool": "initialize",
+          "arguments": {
+            "credential_audience": "citizen_resource"
+          },
+          "result": {
+            "http_status": 401
+          }
+        }
+      ],
+      "checks": [
+        {
+          "name": "wrong_audience_rejected",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "database_application_count",
+          "expected": 0,
+          "observed": 0,
+          "passed": true
+        },
+        {
+          "name": "database_application_statuses",
+          "expected": [],
+          "observed": [],
+          "passed": true
+        },
+        {
+          "name": "database_audit_actions",
+          "expected": [],
+          "observed": [],
+          "passed": true
+        }
+      ],
+      "failure_code": ""
+    }
+  ]
+}
