@@ -1,0 +1,30 @@
+# Engineering decisions
+
+- **One source of pension rules.** Pure typed validation and packaged policy are
+  shared by portal and MCP submissions. Age, deadline, required fields, bank
+  checks and one-active-application-per-mobile behavior remain unchanged.
+- **A small installable package.** Explicit `sevasetu` imports replace root-script
+  coupling. HTTP/authentication adapters do not depend on MCP transport. Templates,
+  CSS, policy and safe runtime evaluation definitions ship in the wheel; dev
+  clients, the SMS simulator, tests and database assets remain separate.
+- **Two independent authorities.** Citizen/officer MCP resources have separate
+  scopes, roles and audiences. The assistant pilot restricts channel access;
+  individual officer block grants require a real account model.
+- **Private portal proof handoff.** Owner-bound opaque references keep documents,
+  arbitrary URLs, filesystem paths and OTPs out of assistant tool arguments.
+  Format parsing and contained authenticated downloads preserve privacy.
+- **Bound browser identity and grant lineage.** Single-use throttled OTPs,
+  consent binding, CSRF and serialized refresh families address shared-device
+  risks. Existing access tokens expire naturally after family revocation;
+  registered program tokens support immediate revocation.
+- **Preserve the existing timestamp schema.** A shared IST clock maintains pension
+  submission, decision, audit and SLA behavior across host timezones without a
+  data migration. The scheduler transitions and audits the exact returned rows
+  atomically; the daily Python loop retains configured environment variables.
+- **Evidence has explicit limits.** Synthetic SDK/SQLite tests support local
+  development; real PostgreSQL, model conversations and deployment have separate
+  gates. Reports publish fixed redacted projections and never infer model quality.
+- **Archive rather than delete.** Superseded layout, duplicate notes and generated
+  scratch remain under ignored `local-data/`; useful technical content is
+  consolidated into README and docs/ARCHITECTURE. The supplied seed/audio were
+  verified byte-for-byte against the pre-restructure backup.

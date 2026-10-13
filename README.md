@@ -1,0 +1,171 @@
+# Seva Setu
+
+Seva Setu is an old-age pension portal with authenticated citizen and department
+assistant tools. The Flask portal and PostgreSQL database are the system of
+record. Two independent MCP resources expose citizen and officer workflows over
+Streamable HTTP, using the portal's OAuth authorization server.
+
+Citizens can check eligibility, upload age proof privately, submit an application,
+track it and withdraw a pending request. Officers can review their pilot queue,
+inspect proof and record decisions with an audit trail. The assistant pilot
+covers **Sonari and Rajapara** by default; the portal supports all supplied blocks.
+
+## Repository
+
+```text
+src/sevasetu/        Installable backend and packaged frontend resources
+  domain/           Pension policy, validation and IST clock
+  database/         Connection lifecycle and application persistence
+  auth/             OAuth, OTP and browser identity
+  web/              Flask routes, templates and static CSS
+  mcp/              Citizen/officer tools and resource authorization
+  jobs/             Deemed-approval scheduler
+  evaluation/       Runtime synthetic-report validation and persona definitions
+services/sms_gateway/  Separate development SMS simulator
+database/           Schema, additive migrations and supplied seed
+infrastructure/     Container definitions and Compose configuration
+tests/              Lightweight regressions and opt-in PostgreSQL gates
+evaluations/        Development SDK runner and redacted synthetic reports
+docs/               Architecture and supplied reference material
+requirements/       Windows environment snapshot
+local-data/         Ignored uploads, test scratch, backups and archived layout
+```
+
+See [the architecture](docs/ARCHITECTURE.md) for module contracts, data flows and
+security boundaries. Server-rendered templates are the frontend; no JavaScript
+build pipeline is required. No external LLM provider is embedded in the backend.
+MCP clients supply their own model and obtain authority through portal sign-in.
+
+## Installation
+
+Use Python 3.11 or later and a separately prepared PostgreSQL instance. These
+commands create a local environment and install the package with test tools:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+```
+
+`pyproject.toml` is the dependency and package source of truth.
+`requirements/lock-windows.txt` preserves the prior Windows environment snapshot;
+it is not a portable Linux lockfile. No dependency installation is performed by
+application startup or test entry points.
+
+## Configuration
+
+Set environment variables privately before starting the service. Do not place
+credentials in source or synthetic reports.
+
+| Variable | Purpose / default |
+|---|---|
+| `PUBLIC_BASE_URL` | Canonical portal URL including port; `http://localhost:8000` |
+| `SECRET_KEY` | Persistent private browser-session key; HTTPS requires at least 32 characters |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Department login; username `admin`, password unset (login disabled) |
+| `DATABASE_URL` | PostgreSQL DSN, preferred when set |
+| `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | libpq-style alternatives; localhost, 5432, sewasetu, sewasetu, no embedded password |
+| `SMS_GATEWAY_URL` | Messaging gateway; `http://localhost:8025` |
+| `UPLOAD_DIR` | Private writable storage; `local-data/uploads` relative to launch directory |
+| `MCP_ENABLED_BLOCKS` | Assistant pilot; `Sonari,Rajapara` |
+| `OAUTH_CLIENT_METADATA_HOSTS` | Trusted HTTPS metadata host allowlist; disabled when unset |
+| `EVALUATION_REPORT_PATH` | Dashboard report; `evaluations/reports/latest.json` relative to launch directory |
+
+An HTTP development process can generate an ephemeral session key when unset;
+set a persistent private key for deployments and restarts. HTTPS enables secure
+cookies. URL validation rejects embedded credentials, queries and fragments.
+Scheme policy is packaged in `domain/policy.ini`, separate from credentials.
+
+For a fresh database, review `database/schema.sql` before user-managed
+initialization. Existing databases need the two additive migrations in
+`database/migrations/`; migration 002 ends legacy refresh grants without family
+lineage, requiring sign-in again. The supplied seed is preserved under
+`database/seed/` and must be treated as private data. Schema and migration
+execution require operator review; application startup does not run migrations.
+
+## Development
+
+With the package installed and database configured, start the public listener:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn sevasetu.asgi:application --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+For an existing environment without an editable installation, add `--app-dir src`.
+The portal, `/mcp/citizen`, `/mcp/officer` and `/eval-dashboard` share that listener.
+The MCP endpoints have no trailing slash. Discovery is available at
+`/.well-known/oauth-authorization-server` and
+`/.well-known/oauth-protected-resource/mcp/{citizen,officer}`.
+
+The separate simulator can be started with
+`.\.venv\Scripts\python.exe services/sms_gateway/app.py`. It does not deliver SMS
+to real phones. Its portal console at `/__gateway/` requires department login.
+Deployments need an appropriate messaging gateway and private network access.
+
+Citizens authenticate on the portal with OTP; private status access also requires
+OTP after the supplied DOB password. Assistants never collect OTPs, passwords or
+proof bytes. Citizen upload links return opaque document references for tool use.
+Officer tools require a separate officer token and explicit confirmed decisions.
+The supplied system has one department account; multiple officers require an
+account and block-grant model.
+
+The original scheme rules remain: age at least 60, required applicant/village/
+block/bank details and proof, supplied bank/IFSC validation, one active application
+per mobile, and a window ending **31 October 2026 at 23:59 IST**. Deemed approval
+applies to pending applications older than 15 days. The scheduler runs once with
+`python -m sevasetu.jobs.deemed_approval`; `--schedule` runs immediately then daily
+at 02:00 IST. Application and audit timestamps preserve the existing IST schema
+convention independently of the host timezone.
+
+## Validation
+
+The default suite uses fresh workspace-local synthetic SQLite fixtures and the
+real MCP SDK. It covers portal/authentication, ownership, strict tool inputs,
+proof handling, transactional effects, evaluation privacy, module boundaries,
+scheduler idempotency and a temporary loopback HTTP listener:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --tb=short
+.\.venv\Scripts\python.exe -m evaluations
+```
+
+See [evaluation scope](evaluations/README.md). Ten scripted personas exercise
+SDK calls and database expectations; actual model conversations remain pending.
+The dashboard validates reports before rendering and publishes only synthetic,
+redacted projections. Scripted outcomes do not establish language comprehension.
+
+Real PostgreSQL gates are deliberately excluded from default discovery. They
+require a **new empty** dedicated database named `sewasetu_eval_*`, a private
+`SEWASETU_TEST_DATABASE_URL`, and a new unused workspace scratch path:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/integration/postgres.py -q --basetemp=local-data/pg-UNIQUE --tb=short
+```
+
+Replace `UNIQUE` for every run. The preflight refuses existing scratch paths and
+databases containing user tables; gates retain their synthetic records. They do
+not load the private seed. SQLite tests cannot verify PostgreSQL advisory locks,
+concurrent transaction semantics or seed-scale performance.
+
+Build the wheel without fetching dependencies when the build backend is installed:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist .
+```
+
+Templates, CSS, policy and runtime report definitions are packaged with the app.
+Development runners, tests, database snapshots and the SMS simulator are excluded.
+
+## Deployment gates
+
+`infrastructure/compose.yaml` uses repository-root build contexts and packaged
+entry points. It requires private `DB_PASSWORD`, `ADMIN_PASSWORD`, `SECRET_KEY`
+and the canonical `PUBLIC_BASE_URL`. Its default Compose project name preserves
+the original named-volume prefix. Logs go to standard output; disable proxy access
+logging for OAuth codes and upload-ticket URLs. Use one ASGI worker until shared
+signing-key cold-start behavior is verified.
+
+Docker and WSL remain disabled by user instruction. Container builds/startup,
+PostgreSQL gates, migrations, full seed compatibility, external OAuth clients,
+real model evaluations and deployment are **pending**, not passed. Starlette's
+WSGI adapter currently emits a deprecation warning; replacing it is a separate
+compatibility change. Application-number uniqueness and concurrent signing-key
+creation also require follow-up before production sign-off.
