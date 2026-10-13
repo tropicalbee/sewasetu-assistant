@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sevasetu"
+version = "0.1.0"
+description = "Pension portal with separate authenticated citizen and officer MCP resources"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "Flask>=3.1,<4",
+  "psycopg2-binary>=2.9.10,<3",
+  "requests>=2.32.4,<3",
+  "fpdf2>=2.8.3,<3",
+  "PyJWT[crypto]>=2.10.1,<3",
+  "mcp>=1.28,<2",
+  "uvicorn>=0.34,<1",
+  "starlette>=0.47,<2",
+  "anyio>=4.5,<5",
+  "Pillow>=11,<13",
+  "pypdf>=6,<8",
+  "tzdata>=2025.2",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.3,<10", "pytest-asyncio>=0.24,<2", "httpx>=0.28,<1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"sevasetu.domain" = ["policy.ini"]
+"sevasetu.evaluation" = ["personas.json"]
+"sevasetu.web" = ["templates/*.html", "static/css/*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

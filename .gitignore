@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+local-data/
+.pytest_tmp/
+*.log
+build/
+dist/
+*.egg-info/
+security-review-nw15tp81/
+security-transition-150qsseu/
+AGENTS_old.md
