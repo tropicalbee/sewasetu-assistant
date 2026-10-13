@@ -42,14 +42,19 @@ and review evidence is covered by the current regressions.
 Superseded notes/layout and scratch are archived under `local-data/previous-layout`
 and `local-data/review-fixtures`. No files were deleted. A pre-restructure backup
 is retained at `local-data/backups/before-architecture-cleanup.zip`. Useful
-technical content is consolidated in README and docs/ARCHITECTURE; required root
-continuity files and user AGENTS instructions remain.
+technical content is consolidated in README and docs/ARCHITECTURE. Architecture,
+decisions, tasks and status are maintained together under `docs/`; root AGENTS
+references their explicit paths. The redundant root architecture pointer is
+preserved in the ignored archive. Documentation links and paths were checked
+after rearrangement; the application suite was not rerun for this documentation change.
 
-Latest read-only Git inspection: unborn `integration`, no commits, intended source
-untracked. No Git write was performed during cleanup. Git recommendations belong
-in chat only; no recommendation is assumed executed.
+Read-only Git inspection before this documentation rearrangement confirmed a
+clean `refactor/package-boundaries` working tree with user-created commits,
+including `2a8d794` (reference assets). No Git write was performed by Codex.
+Git recommendations belong in chat only; no recommendation is assumed executed.
 
 Docker, WSL, PostgreSQL gates, migrations, seed-scale checks, external clients,
 real models and deployment remain pending. The user owns these operations.
-Known production follow-ups are listed in TASKS and docs/ARCHITECTURE. Synthetic
+Known production follow-ups are listed in [TASKS](TASKS.md) and
+[ARCHITECTURE](ARCHITECTURE.md). Synthetic
 SQLite tests do not establish PostgreSQL concurrency or deployment readiness.

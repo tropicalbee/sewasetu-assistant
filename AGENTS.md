@@ -8,7 +8,7 @@ This file applies to the manager, all workers, reviewers, and fresh sessions. **
 
 ## Sources and product invariants
 
-Before editing, inspect the relevant portions of `BRIEF.md`, `README.md`, the Flask routes/services, database schema, OAuth implementation, configuration, and Docker Compose files. Treat `DIRECTOR-NOTE.mp3` as a primary requirement source only if its contents can actually be accessed; otherwise flag the missing requirements and use the written brief. Do not claim to have processed inaccessible audio.
+Before editing, inspect the relevant portions of `docs/reference/assignment.md`, `README.md`, the Flask routes/services, database schema, OAuth implementation, configuration, and Docker Compose files. Treat `docs/reference/director-note.mp3` as a primary requirement source only if its contents can actually be accessed; otherwise flag the missing requirements and use the written brief. Do not claim to have processed inaccessible audio.
 
 Required outcomes:
 
@@ -105,10 +105,10 @@ Preserve existing changes and full history. Never discard another worker's work.
 
 Maintain concise, truthful project files when relevant:
 
-- `ARCHITECTURE.md` — Components, contracts, authentication, data flow.
-- `TASKS.md` — Owners, dependencies, priorities, acceptance criteria.
-- `STATUS.md` — Completed work, tests actually run, blockers, next actions.
-- `DECISIONS.md` — Important decisions and trade-offs.
+- `docs/ARCHITECTURE.md` — Components, contracts, authentication, data flow.
+- `docs/TASKS.md` — Owners, dependencies, priorities, acceptance criteria.
+- `docs/STATUS.md` — Completed work, tests actually run, blockers, next actions.
+- `docs/DECISIONS.md` — Important decisions and trade-offs.
 
 Fresh sessions should consult these files and the current code, not depend on previous chat transcripts. Avoid duplicated plans and stale instructions.
 

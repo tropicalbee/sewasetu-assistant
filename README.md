@@ -26,7 +26,7 @@ database/           Schema, additive migrations and supplied seed
 infrastructure/     Container definitions and Compose configuration
 tests/              Lightweight regressions and opt-in PostgreSQL gates
 evaluations/        Development SDK runner and redacted synthetic reports
-docs/               Architecture and supplied reference material
+docs/               Architecture, decisions, tasks, status and reference material
 requirements/       Windows environment snapshot
 local-data/         Ignored uploads, test scratch, backups and archived layout
 ```
@@ -35,6 +35,9 @@ See [the architecture](docs/ARCHITECTURE.md) for module contracts, data flows an
 security boundaries. Server-rendered templates are the frontend; no JavaScript
 build pipeline is required. No external LLM provider is embedded in the backend.
 MCP clients supply their own model and obtain authority through portal sign-in.
+
+Engineering context is maintained in [decisions](docs/DECISIONS.md),
+[tasks](docs/TASKS.md) and [verification status](docs/STATUS.md).
 
 ## Installation
 
