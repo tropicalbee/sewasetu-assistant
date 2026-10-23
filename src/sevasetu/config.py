@@ -35,11 +35,15 @@ class Settings:
                 raise ValueError(f"{label} has an invalid port") from None
         base = urlparse(base).geturl()
         gateway = urlparse(gateway).geturl()
+        admin_username = os.getenv("ADMIN_USERNAME", "admin")
+        # Recorded as decided_by and "officer:<name>" in 50-character columns.
+        if not admin_username or len(admin_username) > 40:
+            raise ValueError("ADMIN_USERNAME must be 1 to 40 characters")
         key = os.getenv("SECRET_KEY", "")
         if urlparse(base).scheme == "https" and len(key) < 32:
             raise ValueError("Set SECRET_KEY to a private value of at least 32 characters for HTTPS")
         return cls(public_base_url=base, secret_key=key or secrets.token_hex(32),
-                   admin_username=os.getenv("ADMIN_USERNAME", "admin"),
+                   admin_username=admin_username,
                    admin_password=os.getenv("ADMIN_PASSWORD", ""),
                    sms_gateway_url=gateway,
                    upload_dir=str(Path(os.getenv("UPLOAD_DIR", "local-data/uploads")).resolve()))

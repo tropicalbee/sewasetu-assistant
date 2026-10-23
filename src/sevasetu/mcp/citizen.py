@@ -65,15 +65,15 @@ class ApplicationData(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    applicant_name: StrictStr = Field("", description="Full name exactly as on the age-proof document. Required.")
-    dob: StrictStr = Field("", description="Date of birth as DD/MM/YYYY, e.g. 05/03/1956. Required.")
-    gender: StrictStr = Field("", description="Optional: " + ", ".join(GENDERS) + ".")
-    marital_status: StrictStr = Field("", description="Optional: " + ", ".join(MARITAL_STATUSES) + ".")
-    husband_name: StrictStr = Field("", description="Late husband's name, only if widowed. Optional.")
-    village: StrictStr = Field("", description="Village or town. Required.")
-    block: StrictStr = Field("", description="Block; must be an assistant pilot block (see citizen_scheme_info). Required.")
-    bank_account: StrictStr = Field("", description="Bank account number, 9 to 18 digits. Required.")
-    ifsc: StrictStr = Field("", description="Bank IFSC, 11 characters like SBIN0003077. Optional.")
+    applicant_name: StrictStr | None = Field(None, description="Full name exactly as on the age-proof document. Required.")
+    dob: StrictStr | None = Field(None, description="Date of birth as DD/MM/YYYY, e.g. 05/03/1956. Required.")
+    gender: StrictStr | None = Field(None, description="Optional: " + ", ".join(GENDERS) + ".")
+    marital_status: StrictStr | None = Field(None, description="Optional: " + ", ".join(MARITAL_STATUSES) + ".")
+    husband_name: StrictStr | None = Field(None, description="Late husband's name, only if widowed. Optional.")
+    village: StrictStr | None = Field(None, description="Village or town. Required.")
+    block: StrictStr | None = Field(None, description="Block; must be an assistant pilot block (see citizen_scheme_info). Required.")
+    bank_account: StrictStr | None = Field(None, description="Bank account number, 9 to 18 digits. Required.")
+    ifsc: StrictStr | None = Field(None, description="Bank IFSC, 11 characters like SBIN0003077. Optional.")
 
 
 def _application_data(data):
@@ -329,7 +329,7 @@ def citizen_list_applications(limit: StrictInt = 20, offset: StrictInt = 0) -> d
 
 
 @safe_tool
-def citizen_application_status(application_id: StrictInt | None = None, application_no: str = "") -> dict[str, Any]:
+def citizen_application_status(application_id: StrictInt | None = None, application_no: str | None = None) -> dict[str, Any]:
     """Read the signed-in citizen's own application and its decision history.
 
     Give either application_id or application_no (the SSP number from the SMS).

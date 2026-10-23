@@ -423,9 +423,8 @@ def login():
                 if len(mobile) != 10 or not mobile.isdigit():
                     flash("Please enter a valid 10-digit mobile number.")
                 else:
-                    from sevasetu.auth.otp import issue_otp
-                    from sevasetu.auth.limits import otp_send_allowed
-                    challenge = issue_otp(mobile, with_id=True) if otp_send_allowed(request.remote_addr) else None
+                    from sevasetu.auth.limits import issue_limited_otp
+                    challenge = issue_limited_otp(mobile, request.remote_addr)
                     if challenge is None:
                         flash("Wait one minute before requesting another OTP. If this keeps happening, "
                               "this device has requested too many OTPs; try again later.")
@@ -438,7 +437,8 @@ def login():
         else:
             _update_request(rid, subject=None)
             from sevasetu.auth.officers import authenticate
-            officer = authenticate(request.form.get("username", ""), request.form.get("password", ""))
+            officer = authenticate(request.form.get("username", ""), request.form.get("password", ""),
+                                   request.remote_addr)
             if officer:
                 _update_request(rid, subject="officer:" + officer.username)
                 return redirect(url_for("oauth.consent", rid=rid))
@@ -671,8 +671,9 @@ def admin_tokens():
         return redirect(url_for("admin_login"))
     own_subject = "officer:" + officer.username
     issued = None
-    if request.method == "POST" and not officer.is_department and not request.form.get("revoke_subject"):
-        # Named officers manage only their own connected applications.
+    if request.method == "POST" and not officer.is_department and (
+            not request.form.get("revoke_subject") or request.form.get("revoke_program")):
+        # Named officers may only end their own connected-application sign-ins.
         abort(403)
     if request.method == "POST" and request.form.get("revoke_program"):
         from sevasetu.database.connection import transaction

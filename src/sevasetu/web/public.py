@@ -2,6 +2,7 @@
 import requests
 from flask import request, session, render_template, abort, jsonify
 from sevasetu import portal
+from sevasetu.auth.browser import current_officer
 
 def index():
     return render_template('index.html', hours_left=portal.deadline_remaining())
@@ -21,7 +22,10 @@ def healthz():
     return jsonify(status='ok'), 200, {'Cache-Control': 'no-store'}
 
 def gateway_proxy(subpath):
-    if not session.get('admin'):
+    # The simulator inbox shows every citizen's OTP. Only the active department
+    # account may read it; block officers must not, or they could sign in as citizens.
+    officer = current_officer()
+    if not officer or not officer.is_department:
         abort(403)
     try:
         r = requests.get(portal.SMS_GATEWAY_URL + '/' + subpath, params=request.args, timeout=5)

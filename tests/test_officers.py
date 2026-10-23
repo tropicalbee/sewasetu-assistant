@@ -176,3 +176,45 @@ def test_cli_creates_officer_without_password_argument(portal_db, monkeypatch, c
     assert officers.lookup("rajapara.bdo") is None
     assert officers.main(["add", "bad", "--name", "X", "--blocks", "Atlantis"]) == 2
     assert PASSWORD not in capsys.readouterr().out
+
+
+def test_failures_from_one_address_do_not_lock_out_the_real_officer(sonari_officer):
+    for _ in range(officers.MAX_FAILURES):
+        officers.authenticate("sonari.bdo", "wrong-passphrase-value", "203.0.113.9")
+    assert officers.authenticate("sonari.bdo", PASSWORD, "203.0.113.9") is None
+    assert officers.authenticate("sonari.bdo", PASSWORD, "198.51.100.7") is not None
+
+
+def test_username_ceiling_limits_distributed_guessing(sonari_officer, monkeypatch):
+    monkeypatch.setattr(officers, "MAX_FAILURES_PER_USERNAME", 3)
+    for address in ("203.0.113.1", "203.0.113.2", "203.0.113.3"):
+        officers.authenticate("sonari.bdo", "wrong-passphrase-value", address)
+    assert officers.authenticate("sonari.bdo", PASSWORD, "198.51.100.7") is None
+
+
+def test_sms_gateway_inbox_is_department_only(sonari_officer, monkeypatch):
+    from sevasetu.web import public
+
+    def unreachable(*args, **kwargs):
+        raise public.requests.ConnectionError("synthetic")
+    monkeypatch.setattr(public.requests, "get", unreachable)
+    assert _signed_in("sonari.bdo").get("/__gateway/api/messages").status_code == 403
+    officers.set_active("sonari.bdo", False)
+    assert _signed_in("sonari.bdo").get("/__gateway/api/messages").status_code == 403
+    assert _signed_in(officers.portal.ADMIN_USERNAME).get("/__gateway/api/messages").status_code == 502
+
+
+def test_named_officer_cannot_revoke_department_program_token(sonari_officer):
+    from datetime import datetime, timedelta
+    with common.transaction() as (_, cur):
+        cur.execute("INSERT INTO oauth_program_tokens (jti, label, subject, audience, issued_by, created_at, expires_at) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s)",
+                    ("department-jti", "Nightly job", "officer:" + officers.portal.ADMIN_USERNAME,
+                     oauth.ISSUER, officers.portal.ADMIN_USERNAME, datetime.now(), datetime.now() + timedelta(days=1)))
+    client = _signed_in("sonari.bdo")
+    response = form_post(client, "/admin/tokens", {"revoke_subject": "x", "revoke_program": "department-jti"})
+    assert response.status_code == 403
+    with common.transaction() as (_, cur):
+        cur.execute("SELECT revoked_at FROM oauth_program_tokens WHERE jti = %s", ("department-jti",))
+        assert cur.fetchone()[0] is None
+    assert form_post(client, "/admin/tokens", {"revoke_subject": "x"}).status_code == 200

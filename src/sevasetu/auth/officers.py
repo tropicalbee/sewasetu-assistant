@@ -15,6 +15,7 @@ command-line arguments.
 """
 import argparse
 import getpass
+import hashlib
 import hmac
 import os
 import re
@@ -25,9 +26,11 @@ from datetime import datetime, timedelta
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from sevasetu import portal
+from sevasetu.auth import limits
 from sevasetu.database.connection import transaction
 
-MAX_FAILURES = 5
+MAX_FAILURES = 5                  # per username and client address
+MAX_FAILURES_PER_USERNAME = 100   # across all addresses, per lockout window
 LOCKOUT = timedelta(minutes=15)
 MIN_PASSWORD_LENGTH = 12
 # Audit actors are "officer:<username>" in a 50-character column.
@@ -90,12 +93,21 @@ def _verify(cur, username, password):
     return lookup(username, cur) if check_password_hash(row[0], password) else None
 
 
-def authenticate(username, password):
-    """Verify officer credentials with a per-username failure lockout."""
+def authenticate(username, password, client=None):
+    """Verify officer credentials.
+
+    Five failures lock that username for 15 minutes only from the failing client
+    address, so a stranger cannot lock the real officer out. A per-username
+    ceiling across all addresses still limits distributed guessing.
+    """
     if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
         return None
     username = username.strip()
-    key = "officer-login:" + username.lower()[:60]
+    user_key = "officer-login-user:" + username.lower()[:60]
+    if limits.exceeded(user_key, MAX_FAILURES_PER_USERNAME, LOCKOUT.total_seconds()):
+        return None
+    pair = hashlib.sha256((username.lower() + "|" + (client or "unknown")).encode()).hexdigest()[:40]
+    key = "officer-login:" + pair
     now = datetime.now()
     with transaction() as (_, cur):
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (key,))
@@ -113,7 +125,9 @@ def authenticate(username, password):
                     "ON CONFLICT (throttle_key) DO UPDATE SET failures = EXCLUDED.failures, "
                     "locked_until = EXCLUDED.locked_until",
                     (key, 0 if locked_until else failures, locked_until))
-        return None
+    # Counted after the transaction above has released its lock.
+    limits.allow(user_key, MAX_FAILURES_PER_USERNAME, LOCKOUT.total_seconds())
+    return None
 
 
 def _validate_new(username, display_name, password, blocks):

@@ -24,13 +24,9 @@ def apply():
             flash('Please enter a valid 10-digit mobile number.')
             return render_template('apply.html', captcha_q=make_captcha())
         session.clear()
-        from sevasetu.auth.otp import issue_otp
-        if not otp_send_allowed(request.remote_addr):
-            flash('Too many OTP requests from this device. Please try again later.')
-            return (render_template('apply.html', captcha_q=make_captcha()), 429)
-        challenge = issue_otp(mobile, with_id=True)
+        challenge = issue_limited_otp(mobile, request.remote_addr)
         if challenge is None:
-            flash('Wait one minute before requesting another OTP.')
+            flash(OTP_REFUSED)
             return (render_template('apply.html', captcha_q=make_captcha()), 429)
         code, challenge_id = challenge
         portal.send_sms(mobile, 'Your Sewa Setu OTP is %s. Valid for 5 minutes.' % code)
@@ -178,13 +174,9 @@ def status_login():
         if row and row[0] == portal.hash_password(password):
             session.clear()
             session.permanent = True
-            from sevasetu.auth.otp import issue_otp
-            if not otp_send_allowed(request.remote_addr):
-                flash('Too many OTP requests from this device. Please try again later.')
-                return (render_template('status_login.html'), 429)
-            challenge = issue_otp(mobile, with_id=True)
+            challenge = issue_limited_otp(mobile, request.remote_addr)
             if challenge is None:
-                flash('Wait one minute before requesting another OTP.')
+                flash(OTP_REFUSED)
                 return (render_template('status_login.html'), 429)
             code, challenge_id = challenge
             portal.send_sms(mobile, 'Your Sewa Setu OTP is %s. Valid for 5 minutes.' % code)
@@ -319,5 +311,8 @@ def register_routes(app):
 
 
 from sevasetu.auth.browser import citizen_session_verified, current_officer
-from sevasetu.auth.limits import otp_send_allowed
+from sevasetu.auth.limits import issue_limited_otp
+
+OTP_REFUSED = ('Wait one minute before requesting another OTP. If this keeps happening, '
+               'this device has requested too many OTPs; try again later.')
 from sevasetu.database.connection import transaction

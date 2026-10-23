@@ -96,7 +96,9 @@ def _audit_actor(actor):
 def officer_list_applications(
     block: str = "", status: str = "PENDING", page: StrictInt = 1, page_size: StrictInt = 25
 ) -> dict[str, Any]:
-    """List a page of pilot applications, oldest first, for a chosen status.
+    """List a page of applications in your blocks, oldest first, for a chosen status.
+
+    For PENDING, cases you can still decide come before those past the limit.
 
     Leave block empty to include all your assigned pilot blocks. Status may be
     PENDING, APPROVED, REJECTED, WITHDRAWN or DEEMED_APPROVED. Pending items show
@@ -120,12 +122,17 @@ def officer_list_applications(
             (blocks, status),
         )
         total = cur.fetchone()[0]
+        # Pending cases the officer can still decide come first; those past the
+        # deemed-approval limit follow, so a short session is spent on real work.
+        overdue_last, order_params = "", ()
+        if status == "PENDING":
+            overdue_last, order_params = "CASE WHEN submitted_at < %s THEN 1 ELSE 0 END, ", (portal.decision_cutoff(),)
         cur.execute(
             "SELECT id, application_no, applicant_name, village, block, status, "
             "submitted_at, (doc_path IS NOT NULL AND doc_path <> '') "
             "FROM applications WHERE block IN %s AND status = %s "
-            "ORDER BY submitted_at ASC, id ASC LIMIT %s OFFSET %s",
-            (blocks, status, page_size, offset),
+            "ORDER BY " + overdue_last + "submitted_at ASC, id ASC LIMIT %s OFFSET %s",
+            (blocks, status) + order_params + (page_size, offset),
         )
         rows = cur.fetchall()
     applications = [
@@ -155,7 +162,7 @@ def officer_list_applications(
 
 
 @common.safe_tool
-def officer_get_application(application_id: StrictInt | None = None, application_no: str = "") -> dict[str, Any]:
+def officer_get_application(application_id: StrictInt | None = None, application_no: str | None = None) -> dict[str, Any]:
     """Review an application in your blocks and its audit history.
 
     Give either application_id or application_no (e.g. SSP26123456). Contact and

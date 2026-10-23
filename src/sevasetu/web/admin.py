@@ -9,7 +9,7 @@ from sevasetu.auth.browser import current_officer
 
 def admin_login():
     if request.method == 'POST':
-        officer = officers.authenticate(request.form.get('username', ''), request.form.get('password', ''))
+        officer = officers.authenticate(request.form.get('username', ''), request.form.get('password', ''), request.remote_addr)
         if officer:
             session.clear()
             session.permanent = True

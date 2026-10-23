@@ -12,7 +12,9 @@ from sevasetu.database.connection import transaction
 
 HOUR = 3600
 OTP_SENDS_PER_CLIENT_HOUR = 60
-REGISTRATIONS_PER_CLIENT_HOUR = 20
+# Hosted assistants register from their provider's shared addresses, so this
+# only bounds abuse; it must not block a platform's legitimate users.
+REGISTRATIONS_PER_CLIENT_HOUR = 300
 
 
 def allow(key, limit, window_seconds):
@@ -34,8 +36,29 @@ def allow(key, limit, window_seconds):
         return True
 
 
-def otp_send_allowed(client):
-    return allow("otp-client:%s" % (client or "unknown"), OTP_SENDS_PER_CLIENT_HOUR, HOUR)
+def exceeded(key, limit, window_seconds):
+    """Whether key has already reached limit in its current window (does not count)."""
+    with transaction() as (_, cur):
+        cur.execute("SELECT window_start, hits FROM request_counters WHERE counter_key = %s", (key[:80],))
+        row = cur.fetchone()
+    return bool(row and (datetime.now() - row[0]).total_seconds() < window_seconds and row[1] >= limit)
+
+
+def issue_limited_otp(mobile, client):
+    """Issue an OTP challenge unless this client has used its hourly allowance.
+
+    Returns (code, challenge_id), or None when the per-mobile cooldown or the
+    per-client limit refuses. Only an OTP actually issued counts, so repeated
+    presses refused by the cooldown do not use up a busy kiosk's allowance.
+    """
+    from sevasetu.auth.otp import issue_otp
+    key = "otp-client:%s" % (client or "unknown")
+    if exceeded(key, OTP_SENDS_PER_CLIENT_HOUR, HOUR):
+        return None
+    challenge = issue_otp(mobile, with_id=True)
+    if challenge is not None:
+        allow(key, OTP_SENDS_PER_CLIENT_HOUR, HOUR)
+    return challenge
 
 
 def registration_allowed(client):
