@@ -71,9 +71,12 @@ sequenceDiagram
 ```
 
 OTPs are single-use, challenge-bound, capped at five attempts and throttled to one
-issuance per minute per mobile and 60 sends per hour per client address (sized
-for a busy CSC kiosk); client registration is limited to 20 per hour per address.
-Officer passwords lock for 15 minutes after five failures. Browser role changes clear prior state; POST actions require
+issuance per minute per mobile and 60 issued OTPs per hour per client address
+(sized for a busy CSC kiosk; cooldown refusals do not count). Client registration
+is limited to 300 per hour per address, since hosted assistants share provider
+addresses. Five failed officer passwords lock that username for 15 minutes from
+the failing address only, with a ceiling of 100 failures per username across all
+addresses. The SMS simulator inbox is restricted to the department account. Browser role changes clear prior state; POST actions require
 CSRF. Private citizen status requires OTP step-up after the supplied DOB password.
 Consent is HMAC-bound to the displayed request and identity, with conditional
 subject consumption preventing stale browser authorization.

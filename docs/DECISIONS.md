@@ -20,6 +20,13 @@
 - **Tools run off the event loop.** The SDK calls synchronous tools inline, so
   each tool runs in a worker thread; one slow query cannot stall both MCP
   endpoints and the portal.
+- **Lockouts throttle attackers, not officers.** Failed passwords lock a
+  username only from the failing address, so a stranger cannot deny service to
+  the real officer (which would let applications pass to deemed approval).
+- **Open policy points.** A citizen may still withdraw a pending application
+  after the 15-day limit until the job records deemed approval; withdrawal is
+  the applicant's own choice. The department account ends a named officer's
+  access by disabling the officer rather than revoking individual sign-ins.
 - **Two independent authorities.** Citizen/officer MCP resources have separate
   scopes, roles and audiences. The assistant pilot restricts channel access;
   individual officer block grants require a real account model.

@@ -2,38 +2,62 @@
 
 Updated 23 October 2026. Runtime source is `src/sevasetu`; database assets,
 infrastructure, development services and evaluations are kept separate. The
-original portal URLs, OAuth/MCP contracts and pension policy are unchanged.
-Local functionality is verified against synthetic SQLite fixtures; PostgreSQL,
-container, real-client and deployment checks are still outstanding (see below).
+original portal URLs, OAuth/MCP contracts and pension policy are unchanged;
+rules the Director's note requires have been added on top (see
+[DECISIONS](DECISIONS.md)). Local functionality is verified against synthetic
+SQLite fixtures; PostgreSQL, container, real-client and deployment checks are
+still outstanding (see below).
 
 ## Verified results
 
 | Check | Result |
 |---|---|
-| `python -m pytest -q --tb=short` (23 Oct 2026) | 190 passed in 45.56s; one Starlette WSGI deprecation warning |
-| `python -m pytest -q --tb=short` (13 Oct 2026) | 190 passed in 36.75s; same warning |
-| `python -m compileall -q src services evaluations tests` | Exit 0 |
-| `python -m pip check` | No broken requirements |
-| `pytest tests/integration/postgres.py --collect-only -q` | 5 collected; no database connection or schema execution |
-| `pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist/final .` | sevasetu 0.1.0 wheel built |
-| Extracted wheel in an isolated Python process | Matches source; 25 templates, CSS, policy and personas packaged; portal, OAuth discovery and both MCP challenges/metadata respond |
-| Supplied seed and audio versus pre-restructure backup | Byte-for-byte SHA-256 match |
-| Scripted MCP SDK persona scenarios | 10/10 pass with synthetic database effects; these are scripted tool calls, not model conversations |
+| `python -m pytest -q --tb=short` (23 Oct 2026, after review fixes) | 275 passed in 104.39s; one Starlette WSGI deprecation warning |
+| `python -m pytest -q --tb=short` (13 Oct 2026, before this work) | 190 passed in 36.75s; same warning |
+| `python -m compileall -q src services evaluations tests` (13 Oct) | Exit 0 |
+| `python -m pip check` (13 Oct) | No broken requirements |
+| `pytest tests/integration/postgres.py --collect-only -q` (13 Oct) | 5 collected; no database connection or schema execution |
+| `pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist/final .` (13 Oct) | sevasetu 0.1.0 wheel built; not rebuilt since |
+| Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
+| Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-Wheel: `local-data/dist/final/sevasetu-0.1.0-py3-none-any.whl`
-(SHA-256 `67fc913cb540f6b2b02a3dfcfb03ae4dac8a7e12953795f25710438344ab82fa`).
-setuptools is the only build dependency added.
+## Work completed on 23 October 2026
 
-## Review findings addressed
+Each slice was committed separately after the full suite passed.
 
-Independent functional/packaging, security and adversarial reviews of the
-restructured package led to these fixes; the reviewed test sets passed afterwards:
+| Commit | Change |
+|---|---|
+| `82e2d13` | Named block officers with block-scoped portal and MCP access; sign-in lockout |
+| `b28dda8` | Decisions refused once deemed approval applies; reasons required in both channels |
+| `f45eacd` | One live application per beneficiary (bank account + DOB); unique application numbers; form-choice validation |
+| `ef87d75` | Typed, annotated MCP tools with instructions, structured output and `isError` refusals; SSP-number lookup; tools off the event loop |
+| `a739614` | Access tokens bound to their grant (immediate sign-out); per-client OTP/registration limits; consent shows redirect host |
+| `e4742c1` | `/healthz`; non-root containers with healthchecks and proxy headers; compose restart policies; phone-friendly pages |
 
-- IST timestamps are applied consistently for submission, decisions, audit and SLA checks.
-- HTTPS deployments, including mixed-case URL schemes, require a persistent secret key and secure cookies.
-- OAuth uses one canonical issuer shared with the MCP resources.
-- Invalid scheduler configuration is rejected before any database change.
-- Evaluation report publication creates its configured destination directory.
+## Independent review of those commits
+
+A security review and a functional review were run with fresh context over
+`167ac06..e4742c1`. Findings were reproduced before fixing; each fix has a
+regression test.
+
+| Finding | Severity | Outcome |
+|---|---|---|
+| SMS simulator inbox (citizen OTPs) readable by any named officer, including disabled ones | High | Fixed: department account only |
+| Five wrong passwords from anyone locked out the real officer | Medium | Fixed: lockout per username and address, plus a 100-failure per-username ceiling |
+| Block officer could revoke department program tokens | Medium | Fixed |
+| `null` optional arguments rejected by the SDK | Required | Fixed |
+| Registration limit could block hosted assistants sharing provider addresses | Required | Raised to 300 per hour per address |
+| OTP cooldown refusals counted against the kiosk allowance | Required | Fixed: only issued OTPs count |
+| Overdue undecidable cases at the top of the officer queue | Optional | Fixed: decidable cases first |
+| `ADMIN_USERNAME` longer than audit columns | Optional | Rejected at startup |
+
+Accepted and documented, not changed: per-client limits depend on correct
+`FORWARDED_ALLOW_IPS`; the beneficiary check reveals whether a bank account and
+date of birth hold a live application; `application_no` has no database unique
+constraint; citizens may withdraw after the 15-day limit until the job runs;
+citizen status reads cover all blocks (owner to confirm against the pilot scope).
+Named volumes created under the earlier root-run image may need their ownership
+changed before uploads work under the non-root image (not verified).
 
 ## Requirement sources
 
@@ -52,11 +76,11 @@ No files were deleted during restructuring.
 
 ## Not yet verified
 
-- Container build and startup
-- PostgreSQL integration gates, migrations and seed-scale behavior
+- Container build and startup, including the non-root images and healthchecks
+- PostgreSQL integration gates, migrations 001-005 and seed-scale behavior
 - External MCP clients completing the OAuth sign-in for both roles
 - Real-model persona evaluations
-- Deployment, HTTPS and messaging-gateway integration
+- Deployment, HTTPS, reverse-proxy address forwarding and messaging-gateway integration
 
 Synthetic SQLite tests do not establish PostgreSQL locking, concurrency or
 deployment readiness. Known production follow-ups are listed in
