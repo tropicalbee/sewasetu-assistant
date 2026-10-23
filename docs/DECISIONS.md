@@ -7,6 +7,19 @@
   coupling. HTTP/authentication adapters do not depend on MCP transport. Templates,
   CSS, policy and safe runtime evaluation definitions ship in the wheel; dev
   clients, the SMS simulator, tests and database assets remain separate.
+- **A tool surface a small model can follow.** Each server publishes usage
+  instructions; tools carry titles, read-only/destructive annotations, typed
+  input and structured output schemas. Application data is a named-field model
+  with descriptions and allowed values instead of a free dictionary. Portal
+  failures return `isError` with their structured code, so a client cannot
+  mistake a refusal for success. Applications can be found by the SSP number
+  citizens receive by SMS.
+- **The pilot limits actions, not a citizen's own status.** Applying and
+  withdrawing through the assistant are limited to pilot blocks; a signed-in
+  citizen can read their own application in any block.
+- **Tools run off the event loop.** The SDK calls synchronous tools inline, so
+  each tool runs in a worker thread; one slow query cannot stall both MCP
+  endpoints and the portal.
 - **Two independent authorities.** Citizen/officer MCP resources have separate
   scopes, roles and audiences. The assistant pilot restricts channel access;
   individual officer block grants require a real account model.

@@ -7,8 +7,29 @@ in the configured pilot and record decisions through the portal's audit helper.
 from sevasetu import portal
 from sevasetu.mcp import common
 from sevasetu.auth import oauth, officers
+from typing import Any
+
+from mcp.types import ToolAnnotations
 from pydantic import StrictBool, StrictInt
 
+
+INSTRUCTIONS = """\
+You assist a block officer reviewing Old Age Pension applications in the blocks
+assigned to them.
+
+1. officer_list_applications shows the pending queue, oldest first, with each
+   item's decision_due_by. Point out items close to their due date.
+2. officer_get_application shows the case and audit history. The age proof is
+   viewed in the department portal at portal_url.
+3. To decide, ask the officer for APPROVED or REJECTED and the reason in their
+   own words, read both back, and only after explicit confirmation call
+   officer_decide_application with confirmed=true. The reason is recorded
+   against the officer's name.
+
+After 15 days an application stands approved by law (can_decide is false) and
+cannot be decided manually. Every result has "ok"; if it is false, report
+error.message and do not claim the decision was recorded.
+"""
 
 STATUSES = ("PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "DEEMED_APPROVED")
 DECISIONS = ("APPROVED", "REJECTED")
@@ -74,7 +95,7 @@ def _audit_actor(actor):
 @common.safe_tool
 def officer_list_applications(
     block: str = "", status: str = "PENDING", page: StrictInt = 1, page_size: StrictInt = 25
-) -> dict:
+) -> dict[str, Any]:
     """List a page of pilot applications, oldest first, for a chosen status.
 
     Leave block empty to include all your assigned pilot blocks. Status may be
@@ -134,25 +155,39 @@ def officer_list_applications(
 
 
 @common.safe_tool
-def officer_get_application(application_id: StrictInt) -> dict:
-    """Review an authorized pilot application and its audit history.
+def officer_get_application(application_id: StrictInt | None = None, application_no: str = "") -> dict[str, Any]:
+    """Review an application in your blocks and its audit history.
 
-    Contact and bank numbers are masked. Age-proof files remain on the portal;
-    the returned portal URL requires a separate department portal sign-in.
+    Give either application_id or application_no (e.g. SSP26123456). Contact and
+    bank numbers are masked. Age-proof files remain on the portal; the returned
+    portal URL requires a separate department portal sign-in.
     """
     _, blocks = _officer()
-    application_id = _application_id(application_id)
+    if (application_id is None) == (not application_no):
+        raise common.ToolError("invalid_input", "Give either application_id or application_no.")
+    if application_id is not None:
+        condition, value = "id = %s", _application_id(application_id)
+    elif isinstance(application_no, str) and application_no.strip().isalnum() and len(application_no.strip()) <= 20:
+        condition, value = "application_no = %s", application_no.strip().upper()
+    else:
+        raise common.ToolError("invalid_input", "Application number looks like SSP26123456.")
     with common.transaction() as (_, cur):
         cur.execute(
             "SELECT id, application_no, applicant_name, mobile, dob, gender, "
             "marital_status, husband_name, village, block, bank_account, ifsc, "
             "(doc_path IS NOT NULL AND doc_path <> ''), status, submitted_at, "
-            "decided_at, decided_by FROM applications WHERE id = %s AND block IN %s",
-            (application_id, blocks),
+            "decided_at, decided_by FROM applications WHERE " + condition + " AND block IN %s "
+            "ORDER BY id",
+            (value, blocks),
         )
-        row = cur.fetchone()
-        if not row:
+        rows = cur.fetchall()
+        if not rows:
             raise common.ToolError("not_found", "Application not found.")
+        if len(rows) > 1:
+            raise common.ToolError("ambiguous", "Several applications share this number; use application_id: "
+                                   + ", ".join(str(r[0]) for r in rows[:10]) + ".")
+        row = rows[0]
+        application_id = row[0]
         cur.execute(
             "SELECT at, action, actor, note FROM audit_log WHERE application_id = %s "
             "ORDER BY at ASC, id ASC",
@@ -199,7 +234,7 @@ def officer_get_application(application_id: StrictInt) -> dict:
 @common.safe_tool
 def officer_decide_application(
     application_id: StrictInt, decision: str, reason: str, confirmed: StrictBool = False
-) -> dict:
+) -> dict[str, Any]:
     """Approve or reject a pending pilot application after explicit confirmation.
 
     First review the application and age proof in the department portal. Provide
@@ -259,6 +294,9 @@ def officer_decide_application(
 
 def register_tools(server):
     """Register only officer tools on a Python MCP SDK v1 FastMCP server."""
-    server.tool()(officer_list_applications)
-    server.tool()(officer_get_application)
-    server.tool()(officer_decide_application)
+    read = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+    server.tool(title="Review queue", annotations=read)(common.sdk_tool(officer_list_applications))
+    server.tool(title="Review application", annotations=read)(common.sdk_tool(officer_get_application))
+    server.tool(title="Record decision", annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=False,
+    ))(common.sdk_tool(officer_decide_application))

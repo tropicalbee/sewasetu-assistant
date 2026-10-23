@@ -13,15 +13,15 @@ from pydantic import AnyHttpUrl
 from sevasetu.web.application import app as portal_app
 from sevasetu.auth import oauth
 from sevasetu.mcp.common import PortalTokenVerifier, enabled_blocks
-from sevasetu.mcp.citizen import register_tools as citizen_tools
-from sevasetu.mcp.officer import register_tools as officer_tools
+from sevasetu.mcp.citizen import INSTRUCTIONS as CITIZEN_INSTRUCTIONS, register_tools as citizen_tools
+from sevasetu.mcp.officer import INSTRUCTIONS as OFFICER_INSTRUCTIONS, register_tools as officer_tools
 
 
-def make_server(role, register):
+def make_server(role, register, instructions):
     url = oauth.ISSUER + "/mcp/" + role
     parsed = urlparse(oauth.ISSUER)
     hosts = [parsed.netloc, "localhost:*", "127.0.0.1:*", "[::1]:*"]
-    server = FastMCP("Sewa Setu " + role, stateless_http=True, json_response=True,
+    server = FastMCP("Sewa Setu " + role, instructions=instructions, stateless_http=True, json_response=True,
         streamable_http_path="/mcp/" + role,
         auth=AuthSettings(issuer_url=AnyHttpUrl(oauth.ISSUER),
             resource_server_url=AnyHttpUrl(url), required_scopes=[role], validate_token_resource=True),
@@ -34,8 +34,8 @@ def make_server(role, register):
 
 def create_application():
     enabled_blocks()  # Fail startup on invalid rollout settings.
-    citizen_server = make_server("citizen", citizen_tools)
-    officer_server = make_server("officer", officer_tools)
+    citizen_server = make_server("citizen", citizen_tools, CITIZEN_INSTRUCTIONS)
+    officer_server = make_server("officer", officer_tools, OFFICER_INSTRUCTIONS)
     citizen_app = citizen_server.streamable_http_app()
     officer_app = officer_server.streamable_http_app()
 

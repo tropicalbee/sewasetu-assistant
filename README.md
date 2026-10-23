@@ -111,6 +111,11 @@ Deployments need an appropriate messaging gateway and private network access.
 Citizens authenticate on the portal with OTP; private status access also requires
 OTP after the supplied DOB password. Assistants never collect OTPs, passwords or
 proof bytes. Citizen upload links return opaque document references for tool use.
+Both MCP servers publish usage instructions, annotated tools and typed input
+and output schemas; refusals are returned as MCP errors carrying a stable
+`error.code`. Citizens and officers can look applications up by SSP number.
+Applying and withdrawing through the assistant are limited to the pilot blocks,
+while citizens can read their own status in any block.
 Officer tools require a separate officer token and explicit confirmed decisions.
 
 The environment-configured department account (`ADMIN_USERNAME`) keeps access to

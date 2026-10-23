@@ -237,11 +237,12 @@ def test_ownership_blocks_listing_status_and_withdrawal(data, proof_for, portal_
     assert db_rows(portal_db, "SELECT count(*) FROM audit_log WHERE application_id = %s", (first["application_id"],))[0][0] == 1
 
 
-def test_pilot_scope_applies_to_existing_applications(data, proof_for, portal_db):
+def test_own_status_is_readable_outside_pilot_but_actions_are_not(data, proof_for, portal_db):
     first = submit(data, proof_for)
     db_rows(portal_db, "UPDATE applications SET block = %s WHERE id = %s RETURNING id", ("Borgaon", first["application_id"]))
-    assert citizen.citizen_list_applications()["applications"] == []
-    assert citizen.citizen_application_status(first["application_id"])["error"]["code"] == "not_found"
+    assert [a["block"] for a in citizen.citizen_list_applications()["applications"]] == ["Borgaon"]
+    status = citizen.citizen_application_status(first["application_id"])
+    assert status["ok"] and status["assistant_can_withdraw"] is False
     assert citizen.citizen_withdraw_application(first["application_id"], confirmed=True)["error"]["code"] == "not_withdrawable"
     assert citizen.citizen_submit_application(data, proof_for(MOBILE), declaration_confirmed=True)["error"]["code"] == "active_application_exists"
 

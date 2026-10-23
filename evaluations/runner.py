@@ -48,10 +48,13 @@ class ScenarioFailure(Exception):
 
 
 def _decode(result) -> dict:
+    # Portal failures arrive as isError results that still carry their structured code.
+    if isinstance(result.structuredContent, dict):
+        if result.isError and result.structuredContent.get("ok") is not False:
+            return {"ok": False, "error": {"code": "mcp_tool_error"}}
+        return result.structuredContent
     if result.isError:
         return {"ok": False, "error": {"code": "mcp_tool_error"}}
-    if isinstance(result.structuredContent, dict):
-        return result.structuredContent
     for item in result.content:
         if getattr(item, "type", None) == "text":
             try:

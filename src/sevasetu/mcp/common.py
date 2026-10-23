@@ -1,6 +1,7 @@
 """Shared MCP resource authorization and safe tool errors."""
 import functools
 import inspect
+import json
 import logging
 import os
 import re
@@ -10,6 +11,7 @@ import anyio
 import jwt
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken
+from mcp.types import CallToolResult, TextContent
 from sevasetu import portal
 from sevasetu.auth import oauth, officers
 from sevasetu.database.connection import transaction
@@ -77,6 +79,23 @@ def current_principal(role):
     if not isinstance(token, PortalAccessToken) or token.role != role or role not in token.scopes:
         raise ToolError('forbidden', 'This tool requires a signed-in ' + role + '.')
     return Principal(token.subject, token.role, token.subject.split(':', 1)[1])
+
+def sdk_tool(function):
+    """Adapt a safe tool for the MCP SDK.
+
+    Portal I/O runs in a worker thread so one slow query cannot stall the shared
+    event loop (the SDK calls synchronous tools inline). Failures keep their
+    structured error but are flagged isError so clients cannot mistake them for
+    success. The wrapped signature, and so the input schema, is unchanged.
+    """
+    @functools.wraps(function)
+    async def run(*args, **kwargs):
+        result = await anyio.to_thread.run_sync(functools.partial(function, *args, **kwargs))
+        if isinstance(result, dict) and result.get('ok') is False:
+            return CallToolResult(content=[TextContent(type='text', text=json.dumps(result))],
+                                  structuredContent=result, isError=True)
+        return result
+    return run
 
 def safe_tool(function):
 

@@ -1,18 +1,44 @@
 """Citizen MCP tools using the portal's rules and authenticated identity."""
 
 import re
+from typing import Any
 
-from pydantic import StrictBool, StrictInt
+from mcp.types import ToolAnnotations
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
 
 from sevasetu import portal
+from sevasetu.auth import oauth
+from sevasetu.domain.pension import GENDERS, MARITAL_STATUSES
 from sevasetu.mcp.common import (
     ToolError,
     current_principal,
     enabled_blocks,
     safe_tool,
+    sdk_tool,
     transaction,
 )
 
+
+INSTRUCTIONS = """\
+You help an older citizen apply for the Old Age Pension on the Sewa Setu portal
+and follow it up. The citizen may be helped by a family member or a CSC operator
+on a shared phone or kiosk. Use short, plain sentences and confirm one detail at a time.
+
+To apply:
+1. citizen_scheme_info for the current rules, deadline and assistant blocks.
+2. citizen_check_eligibility with date of birth (DD/MM/YYYY) and block.
+3. citizen_prepare_document_upload, then ask the citizen to open the link and
+   upload the age proof themselves. Never ask for the document, OTPs or passwords.
+4. Collect name, village, bank account (and optional IFSC, gender, marital status).
+5. citizen_preview_application; read every detail and the declaration back.
+6. Only after the citizen clearly agrees to the declaration, call
+   citizen_submit_application with declaration_confirmed=true.
+7. Tell them the application number. Status: citizen_application_status.
+
+Every result has "ok". If ok is false, explain error.message simply and do not
+claim success. Do not guess rules; use the tools. On a shared device, remind
+the citizen to sign out of the assistant when finished.
+"""
 
 DECLARATION = (
     "I hereby declare that the information furnished above is true to the best "
@@ -34,7 +60,25 @@ FIELD_LIMITS = {
 }
 
 
+class ApplicationData(BaseModel):
+    """The applicant's form details. Identity and mobile come from sign-in, not here."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    applicant_name: StrictStr = Field("", description="Full name exactly as on the age-proof document. Required.")
+    dob: StrictStr = Field("", description="Date of birth as DD/MM/YYYY, e.g. 05/03/1956. Required.")
+    gender: StrictStr = Field("", description="Optional: " + ", ".join(GENDERS) + ".")
+    marital_status: StrictStr = Field("", description="Optional: " + ", ".join(MARITAL_STATUSES) + ".")
+    husband_name: StrictStr = Field("", description="Late husband's name, only if widowed. Optional.")
+    village: StrictStr = Field("", description="Village or town. Required.")
+    block: StrictStr = Field("", description="Block; must be an assistant pilot block (see citizen_scheme_info). Required.")
+    bank_account: StrictStr = Field("", description="Bank account number, 9 to 18 digits. Required.")
+    ifsc: StrictStr = Field("", description="Bank IFSC, 11 characters like SBIN0003077. Optional.")
+
+
 def _application_data(data):
+    if isinstance(data, ApplicationData):
+        data = data.model_dump()
     if not isinstance(data, dict):
         raise ToolError("invalid_input", "Application data must be an object.")
     if set(data) - FIELD_LIMITS.keys():
@@ -82,6 +126,22 @@ def _application_id(value):
         raise ToolError("invalid_input", "Application ID must be a positive integer.")
 
 
+def _application_no(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9]{1,20}", value.strip()):
+        raise ToolError("invalid_input", "Application number looks like SSP26123456.")
+    return value.strip().upper()
+
+
+def _lookup(application_id, application_no):
+    """Exactly one of the numeric ID or the application number printed on the SMS."""
+    if (application_id is None) == (not application_no):
+        raise ToolError("invalid_input", "Give either application_id or application_no.")
+    if application_id is not None:
+        _application_id(application_id)
+        return "id = %s", application_id
+    return "application_no = %s", _application_no(application_no)
+
+
 def _page(limit, offset):
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ToolError("invalid_input", "Limit must be between 1 and 100.")
@@ -106,7 +166,7 @@ def _summary(row):
 
 
 @safe_tool
-def citizen_scheme_info() -> dict:
+def citizen_scheme_info() -> dict[str, Any]:
     """Explain the pension rules, pilot blocks, deadline and portal upload steps."""
     current_principal("citizen")
     return {
@@ -121,6 +181,8 @@ def citizen_scheme_info() -> dict:
         "enabled_blocks": list(enabled_blocks()),
         "required_fields": ["applicant_name", "dob", "village", "block", "bank_account"],
         "dob_format": "DD/MM/YYYY",
+        "field_choices": {"gender": list(GENDERS), "marital_status": list(MARITAL_STATUSES)},
+        "one_person_policy": "One live application per person (same bank account and date of birth), whichever mobile applies.",
         "age_proof": {
             "examples": ["birth certificate", "school leaving certificate", "Voter ID"],
             "formats": ["JPG", "PNG", "PDF"],
@@ -134,7 +196,7 @@ def citizen_scheme_info() -> dict:
 
 
 @safe_tool
-def citizen_check_eligibility(dob: str, block: str) -> dict:
+def citizen_check_eligibility(dob: str, block: str) -> dict[str, Any]:
     """Check age, block, deadline and existing application; DOB format is DD/MM/YYYY.
 
     This is an initial check. Submission still requires full details, a portal
@@ -162,7 +224,7 @@ def citizen_check_eligibility(dob: str, block: str) -> dict:
 
 
 @safe_tool
-def citizen_prepare_document_upload() -> dict:
+def citizen_prepare_document_upload() -> dict[str, Any]:
     """Get a short-lived portal link for the citizen to upload age proof themselves.
 
     Never ask for document bytes, OTPs or passwords in conversation. After the
@@ -173,7 +235,7 @@ def citizen_prepare_document_upload() -> dict:
 
 
 @safe_tool
-def citizen_preview_application(data: dict, document_id: str) -> dict:
+def citizen_preview_application(data: ApplicationData, document_id: str) -> dict[str, Any]:
     """Validate and show application details and declaration without submitting.
 
     data fields: applicant_name, dob (DD/MM/YYYY), gender, marital_status,
@@ -203,7 +265,7 @@ def citizen_preview_application(data: dict, document_id: str) -> dict:
 
 
 @safe_tool
-def citizen_submit_application(data: dict, document_id: str, declaration_confirmed: StrictBool = False) -> dict:
+def citizen_submit_application(data: ApplicationData, document_id: str, declaration_confirmed: StrictBool = False) -> dict[str, Any]:
     """Submit after showing the preview and the citizen explicitly agrees to its declaration.
 
     Never infer declaration_confirmed from a request to apply. Use only the
@@ -233,20 +295,28 @@ def citizen_submit_application(data: dict, document_id: str, declaration_confirm
         "status": "PENDING",
         "status_path": "/application/%d" % application_id,
         "acknowledgement_path": "/ack/%d.pdf" % application_id,
+        "status_url": oauth.ISSUER + "/application/%d" % application_id,
+        "acknowledgement_url": oauth.ISSUER + "/ack/%d.pdf" % application_id,
+        "next_steps": "Tell the citizen the application number. An SMS confirms it. "
+                      "A decision is due within %d days; otherwise it stands approved by law." % portal.SLA_DAYS,
     }
 
 
 @safe_tool
-def citizen_list_applications(limit: StrictInt = 20, offset: StrictInt = 0) -> dict:
-    """List only the signed-in citizen's applications in enabled pilot blocks."""
+def citizen_list_applications(limit: StrictInt = 20, offset: StrictInt = 0) -> dict[str, Any]:
+    """List the signed-in citizen's own applications, newest first, in any block.
+
+    Reading status works everywhere; applying and withdrawing through the
+    assistant are limited to the pilot blocks.
+    """
     principal = current_principal("citizen")
     _page(limit, offset)
     with transaction() as (_, cur):
         cur.execute(
             "SELECT id, application_no, applicant_name, block, status, submitted_at, decided_at "
-            "FROM applications WHERE mobile = %s AND block IN %s "
+            "FROM applications WHERE mobile = %s "
             "ORDER BY submitted_at DESC, id DESC LIMIT %s OFFSET %s",
-            (principal.identity, enabled_blocks(), limit + 1, offset),
+            (principal.identity, limit + 1, offset),
         )
         rows = cur.fetchall()
     has_more = len(rows) > limit
@@ -259,33 +329,39 @@ def citizen_list_applications(limit: StrictInt = 20, offset: StrictInt = 0) -> d
 
 
 @safe_tool
-def citizen_application_status(application_id: StrictInt) -> dict:
-    """Read the signed-in citizen's own application and decision history in pilot blocks."""
+def citizen_application_status(application_id: StrictInt | None = None, application_no: str = "") -> dict[str, Any]:
+    """Read the signed-in citizen's own application and its decision history.
+
+    Give either application_id or application_no (the SSP number from the SMS).
+    Works for the citizen's applications in any block; decision reasons are included.
+    """
     principal = current_principal("citizen")
-    _application_id(application_id)
+    condition, value = _lookup(application_id, application_no)
     with transaction() as (_, cur):
         cur.execute(
             "SELECT id, application_no, applicant_name, block, status, submitted_at, decided_at "
-            "FROM applications WHERE id = %s AND mobile = %s AND block IN %s",
-            (application_id, principal.identity, enabled_blocks()),
+            "FROM applications WHERE " + condition + " AND mobile = %s "
+            "ORDER BY submitted_at DESC, id DESC",
+            (value, principal.identity),
         )
         row = cur.fetchone()
         if not row:
-            raise ToolError("not_found", "Application not found in your pilot-block applications.")
+            raise ToolError("not_found", "No application with that number belongs to your sign-in.")
         cur.execute(
             "SELECT action, note, at FROM audit_log WHERE application_id = %s ORDER BY at ASC, id ASC",
-            (application_id,),
+            (row[0],),
         )
         audit = cur.fetchall()
     return {
         "ok": True,
         "application": _summary(row),
+        "assistant_can_withdraw": row[4] == "PENDING" and row[3] in enabled_blocks(),
         "history": [{"action": entry[0], "note": entry[1], "at": _iso(entry[2])} for entry in audit],
     }
 
 
 @safe_tool
-def citizen_withdraw_application(application_id: StrictInt, confirmed: StrictBool = False) -> dict:
+def citizen_withdraw_application(application_id: StrictInt, confirmed: StrictBool = False) -> dict[str, Any]:
     """Withdraw the citizen's own PENDING application only after explicit confirmation.
 
     Approved, deemed-approved, rejected and already withdrawn applications cannot be withdrawn.
@@ -309,17 +385,21 @@ def citizen_withdraw_application(application_id: StrictInt, confirmed: StrictBoo
 
 def register_tools(server):
     """Register only the citizen surface on its independent MCP server."""
-    for tool in (
-        citizen_scheme_info,
-        citizen_check_eligibility,
-        citizen_prepare_document_upload,
-        citizen_preview_application,
-        citizen_submit_application,
-        citizen_list_applications,
-        citizen_application_status,
-        citizen_withdraw_application,
+    read = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+    for tool, title, annotations in (
+        (citizen_scheme_info, "Pension scheme rules", read),
+        (citizen_check_eligibility, "Check eligibility", read),
+        (citizen_prepare_document_upload, "Get age-proof upload link",
+         ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)),
+        (citizen_preview_application, "Preview application", read),
+        (citizen_submit_application, "Submit application",
+         ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False)),
+        (citizen_list_applications, "List my applications", read),
+        (citizen_application_status, "Application status", read),
+        (citizen_withdraw_application, "Withdraw application",
+         ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)),
     ):
-        server.tool()(tool)
+        server.tool(title=title, annotations=annotations)(sdk_tool(tool))
 
 
 from sevasetu.documents import document_path, issue_document_ticket
