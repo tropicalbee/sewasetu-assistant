@@ -142,3 +142,6 @@ CREATE TABLE IF NOT EXISTS login_throttle (
     failures     INTEGER NOT NULL DEFAULT 0,
     locked_until TIMESTAMP
 );
+
+-- One person, one live application, whichever mobile submitted it.
+CREATE INDEX IF NOT EXISTS idx_app_bank_dob ON applications(bank_account, dob);

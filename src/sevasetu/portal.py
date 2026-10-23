@@ -25,6 +25,9 @@ hash_password = applications.hash_password
 new_application_no = applications.new_application_no
 write_audit = applications.write_audit
 active_application = applications.active_application
+active_beneficiary = applications.active_beneficiary
+BENEFICIARY_EXISTS = ("an active application already exists for this bank account and date of birth; "
+                      "one person can hold only one pension application")
 
 def get_db():
     return connection.connect()

@@ -117,6 +117,12 @@ def handle_submission():
         conn.close()
         flash('Application %s (%s) already exists for this mobile number. A pending application can be withdrawn from the status portal if you need to apply afresh.' % (existing[1], existing[2]))
         return redirect(url_for('index'))
+    if portal.active_beneficiary(cur, cleaned):
+        conn.rollback()
+        cur.close()
+        conn.close()
+        flash(portal.BENEFICIARY_EXISTS[0].upper() + portal.BENEFICIARY_EXISTS[1:] + '.')
+        return redirect(url_for('index'))
     new_id, app_no = portal.create_application(cur, mobile, cleaned)
     conn.commit()
     cur.close()

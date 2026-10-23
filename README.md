@@ -83,8 +83,9 @@ Scheme policy is packaged in `domain/policy.ini`, separate from credentials.
 For a fresh database, review `database/schema.sql` before user-managed
 initialization. Existing databases need the additive migrations in
 `database/migrations/`, applied in order; migration 002 ends legacy refresh
-grants without family lineage, requiring sign-in again, and 003 adds officer
-accounts and sign-in throttling. The supplied seed is preserved under
+grants without family lineage, requiring sign-in again; 003 adds officer
+accounts and sign-in throttling; 004 adds the beneficiary lookup index. The
+supplied seed is preserved under
 `database/seed/` and must be treated as private data. Schema and migration
 execution require operator review; application startup does not run migrations.
 
@@ -130,7 +131,11 @@ Without `OFFICER_PASSWORD` the command prompts for the password.
 The original scheme rules remain: age at least 60, required applicant/village/
 block/bank details and proof, supplied bank/IFSC validation, one active application
 per mobile, and a window ending **31 October 2026 at 23:59 IST**. Deemed approval
-applies to pending applications older than 15 days. The scheduler runs once with
+applies to pending applications older than 15 days. Both channels additionally
+apply checks the form implies: one active application per beneficiary (bank
+account and date of birth, whichever mobile applies), gender and marital status
+limited to the form's choices, and unique application numbers. Officers cannot
+decide an application once deemed approval applies. The scheduler runs once with
 `python -m sevasetu.jobs.deemed_approval`; `--schedule` runs immediately then daily
 at 02:00 IST. Application and audit timestamps preserve the existing IST schema
 convention independently of the host timezone.

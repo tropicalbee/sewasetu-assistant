@@ -10,6 +10,10 @@
 - **Two independent authorities.** Citizen/officer MCP resources have separate
   scopes, roles and audiences. The assistant pilot restricts channel access;
   individual officer block grants require a real account model.
+- **One person, one live application.** Besides one per mobile, both channels
+  refuse a second active application for the same bank account and date of
+  birth, so a shared or second phone cannot obtain a duplicate pension. The pair
+  rather than the account alone avoids blocking spouses who share an account.
 - **Decisions close when deemed approval applies.** Manual approve/reject is
   refused once a pending application is older than the 15-day SLA, using the
   same boundary as the deemed-approval job, so an officer can never reject an

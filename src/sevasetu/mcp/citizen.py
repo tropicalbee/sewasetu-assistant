@@ -188,7 +188,9 @@ def citizen_preview_application(data: dict, document_id: str) -> dict:
         errors, cleaned = portal.validate_application(normalized, path)
         if portal.active_application(cur, principal.identity):
             errors.append("an active application already exists")
-    preview = {key: cleaned.get(key) for key in FIELD_LIMITS}
+        elif cleaned["dob"] and cleaned["bank_account"] and portal.active_beneficiary(cur, cleaned):
+            errors.append(portal.BENEFICIARY_EXISTS)
+    preview ={key: cleaned.get(key) for key in FIELD_LIMITS}
     preview["dob"] = cleaned["dob"].strftime("%d/%m/%Y") if cleaned["dob"] else normalized["dob"]
     return {
         "ok": True,
@@ -221,6 +223,8 @@ def citizen_submit_application(data: dict, document_id: str, declaration_confirm
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (principal.identity,))
         if portal.active_application(cur, principal.identity):
             raise ToolError("active_application_exists", "An active application already exists. Check its status before applying again.")
+        if portal.active_beneficiary(cur, cleaned):
+            raise ToolError("duplicate_beneficiary", portal.BENEFICIARY_EXISTS[0].upper() + portal.BENEFICIARY_EXISTS[1:] + ".")
         application_id, application_no = portal.create_application(cur, principal.identity, cleaned)
     return {
         "ok": True,

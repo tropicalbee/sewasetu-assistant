@@ -12,6 +12,14 @@ from .clock import now_ist
 
 BLOCKS = ("Sonari", "Rajapara", "Dhemaji Pathar", "Borgaon", "Namti", "Khelua")
 ACTIVE_STATUSES = ("PENDING", "APPROVED", "DEEMED_APPROVED")
+# The portal form's own choices; both are optional.
+GENDERS = ("Male", "Female", "Other")
+MARITAL_STATUSES = ("Married", "Unmarried", "Widowed")
+
+
+def _choice(value: str, choices: tuple[str, ...]) -> str:
+    """Canonical spelling of a form choice, matched without regard to case."""
+    return next((choice for choice in choices if choice.lower() == value.lower()), value)
 
 
 @dataclass(frozen=True)
@@ -79,8 +87,8 @@ def validate_application(
         "applicant_name": sanitize(data.get("applicant_name")),
         "village": (data.get("village") or "").strip(),
         "block": (data.get("block") or "").strip(),
-        "gender": data.get("gender") or "",
-        "marital_status": data.get("marital_status") or "",
+        "gender": _choice((data.get("gender") or "").strip(), GENDERS),
+        "marital_status": _choice((data.get("marital_status") or "").strip(), MARITAL_STATUSES),
         "husband_name": (data.get("husband_name") or "").strip(),
         "husband_employer": "",
         "bank_account": re.sub(r"[\s-]", "", data.get("bank_account") or ""),
@@ -94,6 +102,10 @@ def validate_application(
             errors.append("%s is required" % label)
     if cleaned["block"] and cleaned["block"] not in policy.blocks:
         errors.append("block must be one of: " + ", ".join(policy.blocks))
+    if cleaned["gender"] and cleaned["gender"] not in GENDERS:
+        errors.append("gender must be one of: " + ", ".join(GENDERS))
+    if cleaned["marital_status"] and cleaned["marital_status"] not in MARITAL_STATUSES:
+        errors.append("marital status must be one of: " + ", ".join(MARITAL_STATUSES))
     if cleaned["bank_account"] and not re.fullmatch(r"\d{9,18}", cleaned["bank_account"]):
         errors.append("bank account number must be 9 to 18 digits")
     if cleaned["ifsc"] and not re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", cleaned["ifsc"]):
