@@ -3,58 +3,68 @@ import os
 from datetime import timedelta
 from flask import request, session, redirect, url_for, render_template, flash, send_file, abort
 from sevasetu import portal
+from sevasetu.auth import officers
+from sevasetu.auth.browser import current_officer
+
 
 def admin_login():
     if request.method == 'POST':
-        if portal.ADMIN_PASSWORD and request.form.get('username') == portal.ADMIN_USERNAME and (request.form.get('password') == portal.ADMIN_PASSWORD):
+        officer = officers.authenticate(request.form.get('username', ''), request.form.get('password', ''))
+        if officer:
             session.clear()
             session.permanent = True
             session['logged_in'] = True
             session['admin'] = True
-            session['admin_user'] = portal.ADMIN_USERNAME
+            session['admin_user'] = officer.username
             return redirect(url_for('admin_dashboard'))
-        flash('Invalid credentials.')
+        flash('Invalid credentials, or too many failed attempts. Try again in 15 minutes.')
     return render_template('admin_login.html')
 
 def admin_dashboard():
-    if not session.get('admin'):
+    officer = current_officer()
+    if not officer:
         return redirect(url_for('admin_login'))
     conn = portal.get_db()
     cur = conn.cursor()
-    cur.execute('SELECT status, count(*) FROM applications GROUP BY status')
+    cur.execute('SELECT status, count(*) FROM applications WHERE block IN %s GROUP BY status', (officer.blocks,))
     by_status = cur.fetchall()
-    cur.execute("SELECT count(*) FROM applications WHERE status = 'PENDING' AND submitted_at < %s", (portal.now_ist() - timedelta(days=portal.SLA_DAYS),))
+    cur.execute("SELECT count(*) FROM applications WHERE status = 'PENDING' AND block IN %s AND submitted_at < %s", (officer.blocks, portal.now_ist() - timedelta(days=portal.SLA_DAYS)))
     overdue = cur.fetchone()[0]
-    cur.execute("SELECT block, count(*) FROM applications WHERE status = 'PENDING' GROUP BY block ORDER BY count(*) DESC")
+    cur.execute("SELECT block, count(*) FROM applications WHERE status = 'PENDING' AND block IN %s GROUP BY block ORDER BY count(*) DESC", (officer.blocks,))
     by_block = cur.fetchall()
     cur.close()
     conn.close()
-    return render_template('admin_dashboard.html', by_status=by_status, overdue=overdue, by_block=by_block, sla=portal.SLA_DAYS)
+    return render_template('admin_dashboard.html', by_status=by_status, overdue=overdue, by_block=by_block, sla=portal.SLA_DAYS, officer=officer)
 
 def admin_list():
-    if not session.get('admin'):
+    officer = current_officer()
+    if not officer:
         return redirect(url_for('admin_login'))
     status = request.args.get('status', 'PENDING')
     mobile = request.args.get('mobile', '').strip()
-    page = int(request.args.get('page', 1))
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+    except ValueError:
+        page = 1
     conn = portal.get_db()
     cur = conn.cursor()
     if mobile:
-        cur.execute('SELECT id, application_no, applicant_name, mobile, block, status, submitted_at FROM applications WHERE mobile = %s ORDER BY submitted_at ASC', (mobile,))
+        cur.execute('SELECT id, application_no, applicant_name, mobile, block, status, submitted_at FROM applications WHERE mobile = %s AND block IN %s ORDER BY submitted_at ASC', (mobile, officer.blocks))
         status = 'mobile %s' % mobile
     else:
-        cur.execute('SELECT id, application_no, applicant_name, mobile, block, status, submitted_at FROM applications WHERE status = %s ORDER BY submitted_at ASC LIMIT 50 OFFSET %s', (status, (page - 1) * 50))
+        cur.execute('SELECT id, application_no, applicant_name, mobile, block, status, submitted_at FROM applications WHERE status = %s AND block IN %s ORDER BY submitted_at ASC LIMIT 50 OFFSET %s', (status, officer.blocks, (page - 1) * 50))
     rows = cur.fetchall()
     cur.close()
     conn.close()
     return render_template('admin_list.html', rows=rows, status=status, page=page, mobile=mobile)
 
 def admin_view(app_id):
-    if not session.get('admin'):
+    officer = current_officer()
+    if not officer:
         return redirect(url_for('admin_login'))
     conn = portal.get_db()
     cur = conn.cursor()
-    cur.execute('SELECT application_no, applicant_name, mobile, dob, gender, marital_status, village, block, bank_account, ifsc, doc_path, status, submitted_at, decided_at, decided_by FROM applications WHERE id = %s', (app_id,))
+    cur.execute('SELECT application_no, applicant_name, mobile, dob, gender, marital_status, village, block, bank_account, ifsc, doc_path, status, submitted_at, decided_at, decided_by FROM applications WHERE id = %s AND block IN %s', (app_id, officer.blocks))
     row = cur.fetchone()
     if not row:
         cur.close()
@@ -68,12 +78,13 @@ def admin_view(app_id):
 
 def _admin_decide(app_id, new_status, note):
     """Approve/reject a PENDING application, recording who decided and when."""
-    if not session.get('admin'):
+    officer = current_officer()
+    if not officer:
         abort(403)
-    actor = session.get('admin_user', portal.ADMIN_USERNAME)
+    actor = officer.username
     conn = portal.get_db()
     cur = conn.cursor()
-    cur.execute("UPDATE applications SET status = %s, decided_at = %s, decided_by = %s WHERE id = %s AND status = 'PENDING' RETURNING application_no", (new_status, portal.now_ist(), actor, app_id))
+    cur.execute("UPDATE applications SET status = %s, decided_at = %s, decided_by = %s WHERE id = %s AND block IN %s AND status = 'PENDING' RETURNING application_no", (new_status, portal.now_ist(), actor, app_id, officer.blocks))
     row = cur.fetchone()
     if row:
         portal.write_audit(cur, app_id, new_status, 'admin:%s' % actor, note)
@@ -92,11 +103,12 @@ def admin_reject(app_id):
     return _admin_decide(app_id, 'REJECTED', request.form.get('note', ''))
 
 def admin_age_proof(app_id):
-    if not session.get('admin'):
+    officer = current_officer()
+    if not officer:
         abort(403)
     from sevasetu.database.connection import transaction
     with transaction() as (_, cur):
-        cur.execute('SELECT doc_path FROM applications WHERE id = %s', (app_id,))
+        cur.execute('SELECT doc_path FROM applications WHERE id = %s AND block IN %s', (app_id, officer.blocks))
         row = cur.fetchone()
     if not row or not row[0]:
         abort(404)

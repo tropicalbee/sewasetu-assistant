@@ -428,11 +428,12 @@ def login():
                     req["pending_mobile"] = mobile
         else:
             _update_request(rid, subject=None)
-            if (portal.ADMIN_PASSWORD and request.form.get("username") == portal.ADMIN_USERNAME and
-                    request.form.get("password") == portal.ADMIN_PASSWORD):
-                _update_request(rid, subject="officer:" + portal.ADMIN_USERNAME)
+            from sevasetu.auth.officers import authenticate
+            officer = authenticate(request.form.get("username", ""), request.form.get("password", ""))
+            if officer:
+                _update_request(rid, subject="officer:" + officer.username)
                 return redirect(url_for("oauth.consent", rid=rid))
-            flash("Invalid credentials.")
+            flash("Invalid credentials, or too many failed attempts. Try again in 15 minutes.")
     return render_template("oauth_login.html", rid=rid, role=role,
                            client_name=req["params"]["client_name"],
                            pending_mobile=req["pending_mobile"])
@@ -656,9 +657,14 @@ def citizen_connections():
 
 @oauth.route("/admin/tokens", methods=["GET", "POST"])
 def admin_tokens():
-    if not session.get("admin"):
+    officer = current_officer()
+    if not officer:
         return redirect(url_for("admin_login"))
+    own_subject = "officer:" + officer.username
     issued = None
+    if request.method == "POST" and not officer.is_department and not request.form.get("revoke_subject"):
+        # Named officers manage only their own connected applications.
+        abort(403)
     if request.method == "POST" and request.form.get("revoke_program"):
         from sevasetu.database.connection import transaction
         with transaction() as (_, cur):
@@ -672,31 +678,33 @@ def admin_tokens():
             days = max(1, min(int(request.form.get("days") or 90), 365))
         except ValueError:
             abort(400)
-        subject = "officer:" + session.get("admin_user", portal.ADMIN_USERNAME)
+        subject = own_subject
         issued, claims = mint_access_token(subject, "officer", "officer", audience,
                                            "admin-issued", ttl=days * 86400, kind="program")
         conn = portal.get_db()
         cur = conn.cursor()
         cur.execute("INSERT INTO oauth_program_tokens (jti, label, subject, audience, issued_by, "
                     "created_at, expires_at) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                    (claims["jti"], label, subject, audience, session.get("admin_user", portal.ADMIN_USERNAME),
+                    (claims["jti"], label, subject, audience, officer.username,
                      datetime.now(), datetime.fromtimestamp(claims["exp"])))
         conn.commit()
         cur.close(); conn.close()
     if request.method == "POST" and request.form.get("revoke_subject"):
-        n = _revoke_grants(request.form["revoke_subject"], request.form.get("token_hash") or None)
+        n = _revoke_grants(own_subject, request.form.get("token_hash") or None)
         flash("%d officer sign-in(s) ended." % n)
-    conn = portal.get_db()
-    cur = conn.cursor()
-    cur.execute("SELECT label, subject, audience, issued_by, created_at, expires_at, jti, revoked_at FROM "
-                "oauth_program_tokens ORDER BY id DESC LIMIT 20")
-    rows = cur.fetchall()
-    cur.execute("SELECT client_name, kind, created_at FROM oauth_clients ORDER BY id DESC LIMIT 20")
-    clients = cur.fetchall()
-    cur.close(); conn.close()
-    grants = _active_grants("officer:" + session.get("admin_user", portal.ADMIN_USERNAME))
+    rows, clients = [], []
+    if officer.is_department:
+        conn = portal.get_db()
+        cur = conn.cursor()
+        cur.execute("SELECT label, subject, audience, issued_by, created_at, expires_at, jti, revoked_at FROM "
+                    "oauth_program_tokens ORDER BY id DESC LIMIT 20")
+        rows = cur.fetchall()
+        cur.execute("SELECT client_name, kind, created_at FROM oauth_clients ORDER BY id DESC LIMIT 20")
+        clients = cur.fetchall()
+        cur.close(); conn.close()
+    grants = _active_grants(own_subject)
     return render_template("admin_tokens.html", token=issued, rows=rows, clients=clients, issuer=ISSUER,
-                           grants=grants, subject="officer:" + session.get("admin_user", portal.ADMIN_USERNAME))
+                           grants=grants, subject=own_subject, department=officer.is_department)
 
 
-from sevasetu.auth.browser import citizen_session_verified
+from sevasetu.auth.browser import citizen_session_verified, current_officer

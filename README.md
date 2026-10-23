@@ -81,9 +81,10 @@ cookies. URL validation rejects embedded credentials, queries and fragments.
 Scheme policy is packaged in `domain/policy.ini`, separate from credentials.
 
 For a fresh database, review `database/schema.sql` before user-managed
-initialization. Existing databases need the two additive migrations in
-`database/migrations/`; migration 002 ends legacy refresh grants without family
-lineage, requiring sign-in again. The supplied seed is preserved under
+initialization. Existing databases need the additive migrations in
+`database/migrations/`, applied in order; migration 002 ends legacy refresh
+grants without family lineage, requiring sign-in again, and 003 adds officer
+accounts and sign-in throttling. The supplied seed is preserved under
 `database/seed/` and must be treated as private data. Schema and migration
 execution require operator review; application startup does not run migrations.
 
@@ -110,8 +111,21 @@ Citizens authenticate on the portal with OTP; private status access also require
 OTP after the supplied DOB password. Assistants never collect OTPs, passwords or
 proof bytes. Citizen upload links return opaque document references for tool use.
 Officer tools require a separate officer token and explicit confirmed decisions.
-The supplied system has one department account; multiple officers require an
-account and block-grant model.
+
+The environment-configured department account (`ADMIN_USERNAME`) keeps access to
+every block and alone issues program tokens. Named block officers sign in with
+their own accounts and see, review and decide only their granted blocks, in
+both the portal and the officer MCP; decisions record their username. Five
+failed sign-ins lock an account for 15 minutes. Manage officers with:
+
+```powershell
+$env:OFFICER_PASSWORD = "<private passphrase, 12+ characters>"
+.\.venv\Scripts\python.exe -m sevasetu.auth.officers add sonari.bdo --name "Full Name" --blocks Sonari
+.\.venv\Scripts\python.exe -m sevasetu.auth.officers list
+.\.venv\Scripts\python.exe -m sevasetu.auth.officers disable sonari.bdo
+```
+
+Without `OFFICER_PASSWORD` the command prompts for the password.
 
 The original scheme rules remain: age at least 60, required applicant/village/
 block/bank details and proof, supplied bank/IFSC validation, one active application

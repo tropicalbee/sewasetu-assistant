@@ -6,7 +6,7 @@ in the configured pilot and record decisions through the portal's audit helper.
 
 from sevasetu import portal
 from sevasetu.mcp import common
-from sevasetu.auth import oauth
+from sevasetu.auth import oauth, officers
 from pydantic import StrictBool, StrictInt
 
 
@@ -15,22 +15,24 @@ DECISIONS = ("APPROVED", "REJECTED")
 
 
 def _officer():
+    """The signed-in officer and the pilot blocks they are granted."""
     principal = common.current_principal("officer")
-    # The supplied portal has one departmental account, rather than an officer
-    # directory. A correctly signed officer token must still name that account.
-    if principal.role != "officer" or principal.identity != portal.ADMIN_USERNAME:
+    account = officers.lookup(principal.identity) if principal.role == "officer" else None
+    if account is None:
         raise common.ToolError("forbidden", "Department officer access is required.")
-    return principal
+    blocks = tuple(b for b in common.enabled_blocks() if b in account.blocks)
+    if not blocks:
+        raise common.ToolError("forbidden", "You have no assigned blocks in the assistant pilot.")
+    return principal, blocks
 
 
-def _blocks(block=""):
-    allowed = common.enabled_blocks()
+def _blocks(allowed, block=""):
     if not isinstance(block, str):
         raise common.ToolError("invalid_input", "Block must be a pilot block name.")
     block = block.strip()
     if block:
         if block not in allowed:
-            raise common.ToolError("forbidden", "This block is outside the enabled pilot.")
+            raise common.ToolError("forbidden", "This block is outside your assigned pilot blocks.")
         return (block,)
     return allowed
 
@@ -68,8 +70,8 @@ def officer_list_applications(
     APPROVED, REJECTED, WITHDRAWN or DEEMED_APPROVED. The queue excludes financial
     and contact details; use application detail for the masked review fields.
     """
-    _officer()
-    blocks = _blocks(block)
+    _, allowed = _officer()
+    blocks = _blocks(allowed, block)
     if not isinstance(status, str) or status.strip().upper() not in STATUSES:
         raise common.ToolError("invalid_input", "Choose a valid application status.")
     status = status.strip().upper()
@@ -124,9 +126,8 @@ def officer_get_application(application_id: StrictInt) -> dict:
     Contact and bank numbers are masked. Age-proof files remain on the portal;
     the returned portal URL requires a separate department portal sign-in.
     """
-    _officer()
+    _, blocks = _officer()
     application_id = _application_id(application_id)
-    blocks = _blocks()
     with common.transaction() as (_, cur):
         cur.execute(
             "SELECT id, application_no, applicant_name, mobile, dob, gender, "
@@ -191,9 +192,8 @@ def officer_decide_application(
     true only after the officer explicitly confirms that decision and reason.
     A decision cannot overwrite a withdrawal, prior decision or deemed approval.
     """
-    principal = _officer()
+    principal, blocks = _officer()
     application_id = _application_id(application_id)
-    blocks = _blocks()
     if not isinstance(decision, str) or decision.strip().upper() not in DECISIONS:
         raise common.ToolError("invalid_input", "Decision must be APPROVED or REJECTED.")
     decision = decision.strip().upper()

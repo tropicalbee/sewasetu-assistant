@@ -11,7 +11,7 @@ import jwt
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.provider import AccessToken
 from sevasetu import portal
-from sevasetu.auth import oauth
+from sevasetu.auth import oauth, officers
 from sevasetu.database.connection import transaction
 from sevasetu.errors import ServiceError as ToolError
 
@@ -53,7 +53,7 @@ class PortalTokenVerifier:
                 identity = subject.split(':', 1)[1]
                 if self.role == 'citizen' and (not re.fullmatch('[0-9]{10}', identity)):
                     return None
-                if self.role == 'officer' and identity != portal.ADMIN_USERNAME:
+                if self.role == 'officer' and officers.lookup(identity) is None:
                     return None
                 if claims.get('session_ends', claims['exp']) < claims['exp']:
                     return None

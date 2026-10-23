@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Dashboard</h2>
+<p class="note">Signed in as <b>{{ officer.display_name }}</b> ({{ officer.username }}) &middot; Blocks: {{ officer.blocks|join(', ') }}</p>
 <p><a href="/admin/applications?status=PENDING">Pending</a> |
 <a href="/admin/applications?status=APPROVED">Approved</a> |
 <a href="/admin/applications?status=REJECTED">Rejected</a> |

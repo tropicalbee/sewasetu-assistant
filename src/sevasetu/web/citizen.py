@@ -238,7 +238,15 @@ def withdraw_application(app_id):
     return redirect(url_for('view_application', app_id=app_id))
 
 def ack_pdf(app_id):
-    if not session.get('admin'):
+    if session.get('admin'):
+        officer = current_officer()
+        if not officer:
+            abort(403)
+        with transaction() as (_, cur):
+            cur.execute('SELECT 1 FROM applications WHERE id = %s AND block IN %s', (app_id, officer.blocks))
+            if not cur.fetchone():
+                abort(404)
+    else:
         if not citizen_session_verified():
             abort(403)
         conn0 = portal.get_db()
@@ -298,4 +306,5 @@ def register_routes(app):
     app.add_url_rule('/status/reset', endpoint='reset_password', view_func=reset_password, methods=['GET', 'POST'])
 
 
-from sevasetu.auth.browser import citizen_session_verified
+from sevasetu.auth.browser import citizen_session_verified, current_officer
+from sevasetu.database.connection import transaction

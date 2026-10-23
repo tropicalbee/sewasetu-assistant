@@ -263,7 +263,7 @@ def test_officer_can_download_only_portal_proof(portal_db, proof_for):
     document_id = proof_for("6000000101")
     with common.transaction() as (_, cur):
         path = documents.document_path(cur, "6000000101", document_id)
-        cur.execute("INSERT INTO applications (application_no,doc_path) VALUES (%s,%s) RETURNING id", ("SYNTHETIC", path))
+        cur.execute("INSERT INTO applications (application_no,block,doc_path) VALUES (%s,%s,%s) RETURNING id", ("SYNTHETIC", "Sonari", path))
         application_id = cur.fetchone()[0]
     client = web_app.test_client()
     url = f"/admin/application/{application_id}/proof"
