@@ -36,8 +36,11 @@ security boundaries. Server-rendered templates are the frontend; no JavaScript
 build pipeline is required. No external LLM provider is embedded in the backend.
 MCP clients supply their own model and obtain authority through portal sign-in.
 
-Engineering context is maintained in [decisions](docs/DECISIONS.md),
-[tasks](docs/TASKS.md) and [verification status](docs/STATUS.md).
+Requirements come from the [Director's note](docs/reference/director-note.md)
+(transcript of `docs/reference/director-note.mp3`) and the
+[written brief](docs/reference/assignment.md). Engineering context is maintained
+in [decisions](docs/DECISIONS.md), [tasks](docs/TASKS.md) and
+[verification status](docs/STATUS.md).
 
 ## Installation
 
@@ -166,9 +169,10 @@ the original named-volume prefix. Logs go to standard output; disable proxy acce
 logging for OAuth codes and upload-ticket URLs. Use one ASGI worker until shared
 signing-key cold-start behavior is verified.
 
-Docker and WSL remain disabled by user instruction. Container builds/startup,
-PostgreSQL gates, migrations, full seed compatibility, external OAuth clients,
-real model evaluations and deployment are **pending**, not passed. Starlette's
-WSGI adapter currently emits a deprecation warning; replacing it is a separate
-compatibility change. Application-number uniqueness and concurrent signing-key
-creation also require follow-up before production sign-off.
+Container builds and startup, PostgreSQL gates, migrations, full seed
+compatibility, external OAuth clients, real-model evaluations and deployment have
+**not yet been verified**. Starlette's WSGI adapter currently emits a deprecation
+warning; replacing it is a separate compatibility change. Application-number
+uniqueness and concurrent signing-key creation also require follow-up before
+production sign-off. See [verification status](docs/STATUS.md) and
+[tasks](docs/TASKS.md).

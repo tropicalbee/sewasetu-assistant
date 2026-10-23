@@ -8,7 +8,7 @@ This file applies to the manager, all workers, reviewers, and fresh sessions. **
 
 ## Sources and product invariants
 
-Before editing, inspect the relevant portions of `docs/reference/assignment.md`, `README.md`, the Flask routes/services, database schema, OAuth implementation, configuration, and Docker Compose files. Treat `docs/reference/director-note.mp3` as a primary requirement source only if its contents can actually be accessed; otherwise flag the missing requirements and use the written brief. Do not claim to have processed inaccessible audio.
+Before editing, inspect the relevant portions of `docs/reference/assignment.md`, `README.md`, the Flask routes/services, database schema, OAuth implementation, configuration, and Docker Compose files. The Director's note (`docs/reference/director-note.mp3`) is the primary requirement source; read its cleaned transcript at `docs/reference/director-note.md`, including the editorial notes on uncertain passages. Where the transcript is marked uncertain, check the audio or ask the human rather than guessing.
 
 Required outcomes:
 

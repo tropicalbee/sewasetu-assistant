@@ -1,60 +1,63 @@
 # Verification status
 
-Updated 13 October 2026. The repository cleanup and local functionality milestone
-are complete. Runtime source is `src/sevasetu`; database assets, infrastructure,
-development services and evaluations are separate. The original portal URLs,
-OAuth/MCP contracts and pension policy remain intact.
+Updated 23 October 2026. Runtime source is `src/sevasetu`; database assets,
+infrastructure, development services and evaluations are kept separate. The
+original portal URLs, OAuth/MCP contracts and pension policy are unchanged.
+Local functionality is verified against synthetic SQLite fixtures; PostgreSQL,
+container, real-client and deployment checks are still outstanding (see below).
 
 ## Verified results
 
-| Check | Actual result |
+| Check | Result |
 |---|---|
-| `.venv/Scripts/python.exe -m pytest -q --tb=short` | 190 passed in 36.75s; one existing Starlette WSGI deprecation warning |
+| `python -m pytest -q --tb=short` (23 Oct 2026) | 190 passed in 45.56s; one Starlette WSGI deprecation warning |
+| `python -m pytest -q --tb=short` (13 Oct 2026) | 190 passed in 36.75s; same warning |
 | `python -m compileall -q src services evaluations tests` | Exit 0 |
-| `python -m pip check` | No broken requirements found |
-| `pytest tests/integration/postgres.py --collect-only -q` | 5 collected; no database connection or fixture/schema execution |
-| `pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist/final .` | Built sevasetu 0.1.0 wheel successfully |
-| Extracted wheel in isolated Python process | Source matches final package; 25 templates, CSS, policy/personas; portal, OAuth discovery and both MCP challenges/metadata pass |
-| Supplied seed/audio versus backup | Byte-for-byte SHA-256 equality confirmed |
-| Scripted SDK personas in full suite | 10/10 with synthetic database effects; actual model evaluations pending |
+| `python -m pip check` | No broken requirements |
+| `pytest tests/integration/postgres.py --collect-only -q` | 5 collected; no database connection or schema execution |
+| `pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist/final .` | sevasetu 0.1.0 wheel built |
+| Extracted wheel in an isolated Python process | Matches source; 25 templates, CSS, policy and personas packaged; portal, OAuth discovery and both MCP challenges/metadata respond |
+| Supplied seed and audio versus pre-restructure backup | Byte-for-byte SHA-256 match |
+| Scripted MCP SDK persona scenarios | 10/10 pass with synthetic database effects; these are scripted tool calls, not model conversations |
 
-Final wheel: `local-data/dist/final/sevasetu-0.1.0-py3-none-any.whl`.
-SHA-256: `67fc913cb540f6b2b02a3dfcfb03ae4dac8a7e12953795f25710438344ab82fa`.
-Only the explicitly approved project-local setuptools build dependency was added.
+Wheel: `local-data/dist/final/sevasetu-0.1.0-py3-none-any.whl`
+(SHA-256 `67fc913cb540f6b2b02a3dfcfb03ae4dac8a7e12953795f25710438344ab82fa`).
+setuptools is the only build dependency added.
 
-## Review and corrections
+## Review findings addressed
 
-The package reviewer independently accepted the IST correction (15 focused tests).
-The security reviewer passed 130 shared/citizen/officer/architecture tests.
-The adversarial reviewer passed 62 architecture/scheduler/evaluation tests after
-corrections. Mixed-case HTTPS now requires a persistent secret and secure cookies;
-OAuth shares its canonical issuer. Invalid scheduler configuration is rejected
-before mutation. Report publication creates its configured destination parent.
+Independent functional/packaging, security and adversarial reviews of the
+restructured package led to these fixes; the reviewed test sets passed afterwards:
 
-Backend, infrastructure and documentation workers partially executed during
-restructuring; interruption/usage limits prevented completed worker handoffs.
-The manager finished and validated their work. Three independent refactor
-reviewers actually executed. Earlier citizen/officer/evaluation implementation
-and review evidence is covered by the current regressions.
+- IST timestamps are applied consistently for submission, decisions, audit and SLA checks.
+- HTTPS deployments, including mixed-case URL schemes, require a persistent secret key and secure cookies.
+- OAuth uses one canonical issuer shared with the MCP resources.
+- Invalid scheduler configuration is rejected before any database change.
+- Evaluation report publication creates its configured destination directory.
 
-## Preservation and pending gates
+## Requirement sources
 
-Superseded notes/layout and scratch are archived under `local-data/previous-layout`
-and `local-data/review-fixtures`. No files were deleted. A pre-restructure backup
-is retained at `local-data/backups/before-architecture-cleanup.zip`. Useful
-technical content is consolidated in README and docs/ARCHITECTURE. Architecture,
-decisions, tasks and status are maintained together under `docs/`; root AGENTS
-references their explicit paths. The redundant root architecture pointer is
-preserved in the ignored archive. Documentation links and paths were checked
-after rearrangement; the application suite was not rerun for this documentation change.
+The Director's note was transcribed on 23 October 2026 (FFmpeg 9 `whisper`
+filter, whisper.cpp `ggml-large-v3-turbo-q5_0`) and edited for obvious
+mis-hearings into [director-note.md](reference/director-note.md). Requirements
+it adds are tracked in [TASKS](TASKS.md). The model file and raw transcript are
+kept in the ignored `local-data/` directory.
 
-Read-only Git inspection before this documentation rearrangement confirmed a
-clean `refactor/package-boundaries` working tree with user-created commits,
-including `2a8d794` (reference assets). No Git write was performed by Codex.
-Git recommendations belong in chat only; no recommendation is assumed executed.
+## Repository housekeeping
 
-Docker, WSL, PostgreSQL gates, migrations, seed-scale checks, external clients,
-real models and deployment remain pending. The user owns these operations.
-Known production follow-ups are listed in [TASKS](TASKS.md) and
-[ARCHITECTURE](ARCHITECTURE.md). Synthetic
-SQLite tests do not establish PostgreSQL concurrency or deployment readiness.
+The superseded layout and review scratch are archived under
+`local-data/previous-layout` and `local-data/review-fixtures`, with a
+pre-restructure backup at `local-data/backups/before-architecture-cleanup.zip`.
+No files were deleted during restructuring.
+
+## Not yet verified
+
+- Container build and startup
+- PostgreSQL integration gates, migrations and seed-scale behavior
+- External MCP clients completing the OAuth sign-in for both roles
+- Real-model persona evaluations
+- Deployment, HTTPS and messaging-gateway integration
+
+Synthetic SQLite tests do not establish PostgreSQL locking, concurrency or
+deployment readiness. Known production follow-ups are listed in
+[TASKS](TASKS.md) and [ARCHITECTURE](ARCHITECTURE.md).
