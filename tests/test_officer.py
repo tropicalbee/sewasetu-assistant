@@ -1,7 +1,7 @@
 """Officer authorization, data minimization and decision transaction tests."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from itertools import count
 from threading import Barrier
 from types import SimpleNamespace
@@ -35,8 +35,9 @@ def principal(monkeypatch, portal_db):
 def application(principal):
     def create(
         *, block="Sonari", status="PENDING", mobile=None,
-        submitted_at=datetime(2026, 10, 1, 10, 0), doc_path="/private/proof.pdf",
+        submitted_at=None, doc_path="/private/proof.pdf",
     ):
+        submitted_at = submitted_at or officer.portal.now_ist() - timedelta(days=1)
         sequence = next(_sequence)
         with officer.common.transaction() as (_, cur):
             cur.execute(
@@ -274,3 +275,75 @@ async def test_sdk_rejects_confirmation_coercion_before_deciding(application, co
             {"application_id": application_id, "decision": "APPROVED", "reason": "Reviewed", "confirmed": confirmed},
         )
     assert _state(application_id) == (("PENDING", None), [])
+
+
+FIXED_NOW = datetime(2026, 10, 20, 12, 0)
+
+
+@pytest.fixture
+def fixed_clock(monkeypatch):
+    monkeypatch.setattr(officer.portal, "now_ist", lambda: FIXED_NOW)
+    return FIXED_NOW
+
+
+def test_decision_allowed_exactly_at_sla_boundary(application, fixed_clock):
+    application_id = application(submitted_at=fixed_clock - timedelta(days=15))
+    assert officer.officer_decide_application(application_id, "APPROVED", "Reviewed", True)["ok"]
+
+
+@pytest.mark.parametrize("decision", ["APPROVED", "REJECTED"])
+def test_decision_refused_after_sla_because_deemed_approved_by_law(application, fixed_clock, decision):
+    application_id = application(submitted_at=fixed_clock - timedelta(days=15, seconds=1))
+    result = officer.officer_decide_application(application_id, decision, "Reviewed", True)
+    assert result["error"]["code"] == "deemed_approval_due"
+    assert _state(application_id) == (("PENDING", None), [])
+
+
+def test_refused_overdue_application_is_then_deemed_approved_by_job(application, fixed_clock, portal_db):
+    from sevasetu.jobs import deemed_approval
+    application_id = application(submitted_at=fixed_clock - timedelta(days=16))
+    assert officer.officer_decide_application(application_id, "REJECTED", "Reviewed", True)["error"]["code"] == "deemed_approval_due"
+    assert deemed_approval.run_once(clock=lambda: fixed_clock, connection_factory=portal_db, notify=lambda *a: None) == 1
+    assert _state(application_id)[0] == ("DEEMED_APPROVED", "RTPS-AUTO")
+
+
+def test_queue_and_detail_show_decision_window(application, fixed_clock):
+    fresh = application(submitted_at=fixed_clock - timedelta(days=2))
+    overdue = application(submitted_at=fixed_clock - timedelta(days=20))
+    items = {item["application_id"]: item for item in officer.officer_list_applications()["applications"]}
+    assert items[fresh]["can_decide"] is True and items[fresh]["days_pending"] == 2
+    assert items[fresh]["decision_due_by"] == (fixed_clock + timedelta(days=13)).isoformat()
+    assert items[overdue]["can_decide"] is False and items[overdue]["days_pending"] == 20
+    assert officer.officer_get_application(overdue)["application"]["can_decide"] is False
+    decided = application(status="APPROVED")
+    assert "can_decide" not in officer.officer_get_application(decided)["application"]
+
+
+def _portal_client():
+    from sevasetu.web.application import app as web_app
+    client = web_app.test_client()
+    with client.session_transaction() as state:
+        state.update(admin=True, logged_in=True, admin_user="pilot-officer")
+    return client
+
+
+@pytest.mark.parametrize("route", ["approve", "reject"])
+@pytest.mark.parametrize("note", ["", "   ", "x" * 501])
+def test_portal_decision_requires_reason(application, route, note):
+    from tests.test_shared import form_post
+    application_id = application()
+    form_post(_portal_client(), "/admin/%s/%d" % (route, application_id), {"note": note})
+    assert _state(application_id) == (("PENDING", None), [])
+
+
+def test_portal_decision_records_reason_and_refuses_overdue(application, fixed_clock):
+    from tests.test_shared import form_post
+    client = _portal_client()
+    overdue = application(submitted_at=fixed_clock - timedelta(days=16))
+    page = client.get("/admin/application/%d" % overdue).data.decode()
+    assert "stands approved by law" in page and "/admin/approve/" not in page
+    form_post(client, "/admin/reject/%d" % overdue, {"note": "Late rejection"})
+    assert _state(overdue) == (("PENDING", None), [])
+    fresh = application(submitted_at=fixed_clock - timedelta(days=1))
+    form_post(client, "/admin/reject/%d" % fresh, {"note": "  Proof unreadable  "})
+    assert _state(fresh) == (("REJECTED", "pilot-officer"), [("REJECTED", "admin:pilot-officer", "Proof unreadable")])

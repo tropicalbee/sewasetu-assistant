@@ -1,5 +1,6 @@
 """Shared application services used by web and MCP adapters."""
 import logging
+from datetime import timedelta
 import requests
 from sevasetu.config import Settings
 from sevasetu.database import connection, applications
@@ -41,6 +42,17 @@ def send_sms(mobile: str, text: str) -> None:
         response.raise_for_status()
     except requests.RequestException:
         logging.getLogger("sevasetu.notifications").error("sms_delivery_failed")
+
+def decision_cutoff():
+    """Pending applications submitted before this instant stand approved by law.
+
+    The deemed-approval job uses the same boundary, so officers may decide only
+    applications submitted at or after it (or with no recorded submission time).
+    """
+    return now_ist() - timedelta(days=SLA_DAYS)
+
+def decision_due(submitted_at):
+    return submitted_at + timedelta(days=SLA_DAYS) if submitted_at else None
 
 def deadline_remaining():
     delta = SCHEME_DEADLINE - now_ist()

@@ -47,6 +47,17 @@ def _timestamp(value):
     return value.isoformat() if hasattr(value, "isoformat") else value
 
 
+def _decision_fields(status, submitted_at):
+    """SLA position of a pending application; after the due time it stands approved by law."""
+    if status != "PENDING":
+        return {}
+    return {
+        "decision_due_by": _timestamp(portal.decision_due(submitted_at)),
+        "days_pending": (portal.now_ist() - submitted_at).days if submitted_at else None,
+        "can_decide": submitted_at is None or submitted_at >= portal.decision_cutoff(),
+    }
+
+
 def _masked(value):
     value = str(value or "")
     return "*" * max(0, len(value) - 4) + value[-4:] if value else ""
@@ -66,9 +77,11 @@ def officer_list_applications(
 ) -> dict:
     """List a page of pilot applications, oldest first, for a chosen status.
 
-    Leave block empty to include all enabled pilot blocks. Status may be PENDING,
-    APPROVED, REJECTED, WITHDRAWN or DEEMED_APPROVED. The queue excludes financial
-    and contact details; use application detail for the masked review fields.
+    Leave block empty to include all your assigned pilot blocks. Status may be
+    PENDING, APPROVED, REJECTED, WITHDRAWN or DEEMED_APPROVED. Pending items show
+    decision_due_by and can_decide: after the 15-day limit an application stands
+    approved by law and can no longer be decided manually. The queue excludes
+    financial and contact details; use application detail for masked review fields.
     """
     _, allowed = _officer()
     blocks = _blocks(allowed, block)
@@ -104,6 +117,7 @@ def officer_list_applications(
             "status": row[5],
             "submitted_at": _timestamp(row[6]),
             "has_age_proof": bool(row[7]),
+            **_decision_fields(row[5], row[6]),
         }
         for row in rows
     ]
@@ -163,6 +177,7 @@ def officer_get_application(application_id: StrictInt) -> dict:
         "submitted_at": _timestamp(row[14]),
         "decided_at": _timestamp(row[15]),
         "decided_by": row[16],
+        **_decision_fields(row[13], row[14]),
     }
     audit = [
         {
@@ -190,7 +205,9 @@ def officer_decide_application(
     First review the application and age proof in the department portal. Provide
     a clear reason (1-500 characters) for either decision, then set confirmed to
     true only after the officer explicitly confirms that decision and reason.
-    A decision cannot overwrite a withdrawal, prior decision or deemed approval.
+    A decision cannot overwrite a withdrawal, prior decision or deemed approval,
+    and is refused once the 15-day limit has passed (the application then stands
+    approved by law and is recorded as DEEMED_APPROVED).
     """
     principal, blocks = _officer()
     application_id = _application_id(application_id)
@@ -209,17 +226,25 @@ def officer_decide_application(
         cur.execute(
             "UPDATE applications SET status = %s, decided_at = %s, decided_by = %s "
             "WHERE id = %s AND block IN %s AND status = 'PENDING' "
+            "AND (submitted_at IS NULL OR submitted_at >= %s) "
             "RETURNING application_no",
-            (decision, decided_at, principal.identity, application_id, blocks),
+            (decision, decided_at, principal.identity, application_id, blocks,
+             portal.decision_cutoff()),
         )
         row = cur.fetchone()
         if not row:
             cur.execute(
-                "SELECT id FROM applications WHERE id = %s AND block IN %s",
+                "SELECT status FROM applications WHERE id = %s AND block IN %s",
                 (application_id, blocks),
             )
-            if not cur.fetchone():
+            existing = cur.fetchone()
+            if not existing:
                 raise common.ToolError("not_found", "Application not found.")
+            if existing[0] == "PENDING":
+                raise common.ToolError(
+                    "deemed_approval_due",
+                    "This application passed the %d-day decision limit and stands approved "
+                    "by law; it will be recorded as deemed approved." % portal.SLA_DAYS)
             raise common.ToolError("not_pending", "Only a pending application can be decided.")
         portal.write_audit(cur, application_id, decision, principal.subject, reason)
     return {

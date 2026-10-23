@@ -74,24 +74,35 @@ def admin_view(app_id):
     audit = cur.fetchall()
     cur.close()
     conn.close()
-    return render_template('admin_view.html', a=row, app_id=app_id, audit=audit)
+    can_decide = row[11] == 'PENDING' and (row[12] is None or row[12] >= portal.decision_cutoff())
+    return render_template('admin_view.html', a=row, app_id=app_id, audit=audit, can_decide=can_decide,
+                           due=portal.decision_due(row[12]), sla=portal.SLA_DAYS)
 
 def _admin_decide(app_id, new_status, note):
     """Approve/reject a PENDING application, recording who decided and when."""
     officer = current_officer()
     if not officer:
         abort(403)
+    note = (note or '').strip()
+    if not note or len(note) > 500:
+        flash('Record a reason of 1 to 500 characters for this decision.')
+        return redirect(url_for('admin_view', app_id=app_id))
     actor = officer.username
     conn = portal.get_db()
     cur = conn.cursor()
-    cur.execute("UPDATE applications SET status = %s, decided_at = %s, decided_by = %s WHERE id = %s AND block IN %s AND status = 'PENDING' RETURNING application_no", (new_status, portal.now_ist(), actor, app_id, officer.blocks))
+    cur.execute("UPDATE applications SET status = %s, decided_at = %s, decided_by = %s WHERE id = %s AND block IN %s AND status = 'PENDING' AND (submitted_at IS NULL OR submitted_at >= %s) RETURNING application_no", (new_status, portal.now_ist(), actor, app_id, officer.blocks, portal.decision_cutoff()))
     row = cur.fetchone()
     if row:
         portal.write_audit(cur, app_id, new_status, 'admin:%s' % actor, note)
         conn.commit()
         flash('Application %s %s.' % (row[0], new_status.lower()))
     else:
-        flash('Only a pending application can be decided.')
+        cur.execute('SELECT status FROM applications WHERE id = %s AND block IN %s', (app_id, officer.blocks))
+        existing = cur.fetchone()
+        if existing and existing[0] == 'PENDING':
+            flash('This application passed the %d-day decision limit and stands approved by law.' % portal.SLA_DAYS)
+        else:
+            flash('Only a pending application can be decided.')
     cur.close()
     conn.close()
     return redirect(url_for('admin_view', app_id=app_id))

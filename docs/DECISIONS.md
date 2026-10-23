@@ -10,6 +10,11 @@
 - **Two independent authorities.** Citizen/officer MCP resources have separate
   scopes, roles and audiences. The assistant pilot restricts channel access;
   individual officer block grants require a real account model.
+- **Decisions close when deemed approval applies.** Manual approve/reject is
+  refused once a pending application is older than the 15-day SLA, using the
+  same boundary as the deemed-approval job, so an officer can never reject an
+  application the law already approves while the nightly job has not yet run.
+  Both channels require a 1-500 character reason recorded against the officer.
 - **Private portal proof handoff.** Owner-bound opaque references keep documents,
   arbitrary URLs, filesystem paths and OTPs out of assistant tool arguments.
   Format parsing and contained authenticated downloads preserve privacy.

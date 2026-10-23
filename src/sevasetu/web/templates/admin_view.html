@@ -17,19 +17,22 @@
   <tr><th>Submitted</th><td>{{ a[12] }}</td></tr>
   <tr><th>Decided</th><td>{{ a[13] or '-' }} {% if a[14] %}by {{ a[14] }}{% endif %}</td></tr>
 </table>
-{% if a[11] == 'PENDING' %}
+{% if can_decide %}
 <h3>Decision</h3>
+{% if due %}<p class="note">Decide by {{ due }}. After that the application stands approved by law.</p>{% endif %}
 <form method="post" action="/admin/approve/{{ app_id }}" style="display:inline">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <input type="text" name="note" placeholder="Note (optional)" style="max-width:300px">
+  <input type="text" name="note" placeholder="Reason for approval (required)" required maxlength="500" style="max-width:300px">
   <button class="btn" type="submit">Approve</button>
 </form>
 &nbsp;
 <form method="post" action="/admin/reject/{{ app_id }}" style="display:inline">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <input type="text" name="note" placeholder="Reason for rejection" style="max-width:300px">
+  <input type="text" name="note" placeholder="Reason for rejection (required)" required maxlength="500" style="max-width:300px">
   <button class="btn" style="background:#a33" type="submit">Reject</button>
 </form>
+{% elif a[11] == 'PENDING' %}
+<p class="note"><b>Pending beyond the {{ sla }}-day limit.</b> This application stands approved by law and will be recorded as deemed approved.</p>
 {% endif %}
 <h3>Audit trail</h3>
 {% if audit %}
