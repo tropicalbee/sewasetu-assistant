@@ -25,6 +25,9 @@ def apply():
             return render_template('apply.html', captcha_q=make_captcha())
         session.clear()
         from sevasetu.auth.otp import issue_otp
+        if not otp_send_allowed(request.remote_addr):
+            flash('Too many OTP requests from this device. Please try again later.')
+            return (render_template('apply.html', captcha_q=make_captcha()), 429)
         challenge = issue_otp(mobile, with_id=True)
         if challenge is None:
             flash('Wait one minute before requesting another OTP.')
@@ -176,6 +179,9 @@ def status_login():
             session.clear()
             session.permanent = True
             from sevasetu.auth.otp import issue_otp
+            if not otp_send_allowed(request.remote_addr):
+                flash('Too many OTP requests from this device. Please try again later.')
+                return (render_template('status_login.html'), 429)
             challenge = issue_otp(mobile, with_id=True)
             if challenge is None:
                 flash('Wait one minute before requesting another OTP.')
@@ -313,4 +319,5 @@ def register_routes(app):
 
 
 from sevasetu.auth.browser import citizen_session_verified, current_officer
+from sevasetu.auth.limits import otp_send_allowed
 from sevasetu.database.connection import transaction

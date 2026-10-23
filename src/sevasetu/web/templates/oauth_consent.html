@@ -2,7 +2,8 @@
 {% block content %}
 <h2>Allow this application?</h2>
 <table class="tbl" style="max-width:640px">
-  <tr><th>Application</th><td>{{ client_name }}</td></tr>
+  <tr><th>Application</th><td>{{ client_name }}<br><span class="note">Name given by the application itself; not checked by the department.</span></td></tr>
+  <tr><th>Sends you back to</th><td><b>{{ redirect_host }}</b></td></tr>
   <tr><th>Signed in as</th><td>{{ who }} ({{ role }})</td></tr>
   <tr><th>It will be able to</th><td>{{ scope_text }}</td></tr>
   <tr><th>Valid for</th><td>{{ resource }}</td></tr>
@@ -10,7 +11,8 @@
 </table>
 <p class="note">You can end this earlier at any time from the status portal under
 <b>Connected applications</b>{% if role == 'officer' %} (officers: from the admin dashboard){% endif %}.
-If you did not start this from an application you are using right now, choose Deny.</p>
+If you did not start this from an application you are using right now, or someone
+else asked you to approve it, choose Deny. Sewa Setu staff never ask you to approve an application.</p>
 <form method="post" style="display:inline">
 <input type="hidden" name="consent_binding" value="{{ consent_binding }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

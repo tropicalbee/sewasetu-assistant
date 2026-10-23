@@ -104,7 +104,7 @@ def public_jwks():
 
 
 def mint_access_token(subject, role, scope, audience, client_id, ttl=None, kind="access",
-                      session_ends=None):
+                      session_ends=None, grant_id=None):
     kid, priv = signing_key()
     now = int(time.time())
     if ttl is None:
@@ -119,6 +119,9 @@ def mint_access_token(subject, role, scope, audience, client_id, ttl=None, kind=
     }
     if session_ends:
         claims["session_ends"] = int(session_ends.timestamp())
+    if grant_id:
+        # Ties the access token to its sign-in, so ending the sign-in ends it at once.
+        claims["gid"] = grant_id
     return jwt.encode(claims, priv, algorithm="RS256", headers={"kid": kid}), claims
 
 
@@ -258,6 +261,10 @@ def load_client(client_id):
 
 @oauth.post("/oauth/register")
 def register():
+    from sevasetu.auth.limits import registration_allowed
+    if not registration_allowed(request.remote_addr):
+        return jsonify({"error": "temporarily_unavailable",
+                        "error_description": "too many registrations from this client; try again later"}), 429
     body = request.get_json(silent=True) or {}
     if not isinstance(body, dict):
         return jsonify({"error": "invalid_client_metadata"}), 400
@@ -417,9 +424,11 @@ def login():
                     flash("Please enter a valid 10-digit mobile number.")
                 else:
                     from sevasetu.auth.otp import issue_otp
-                    challenge = issue_otp(mobile, with_id=True)
+                    from sevasetu.auth.limits import otp_send_allowed
+                    challenge = issue_otp(mobile, with_id=True) if otp_send_allowed(request.remote_addr) else None
                     if challenge is None:
-                        flash("Wait one minute before requesting another OTP.")
+                        flash("Wait one minute before requesting another OTP. If this keeps happening, "
+                              "this device has requested too many OTPs; try again later.")
                         return render_template("oauth_login.html", rid=rid, role=role,
                             client_name=req["params"]["client_name"], pending_mobile=None), 429
                     code, challenge_id = challenge
@@ -479,7 +488,7 @@ def consent():
     who = req["subject"].split(":", 1)[1]
     hours = SESSION[req["role"]]["session"] // 3600
     return render_template("oauth_consent.html", rid=rid, client_name=p["client_name"],
-                           consent_binding=binding,
+                           consent_binding=binding, redirect_host=urlparse(p["redirect_uri"]).hostname,
                            scope=p["scope"], scope_text=SCOPES[p["scope"]], who=who,
                            role=req["role"], resource=p["resource"], session_hours=hours)
 
@@ -502,10 +511,10 @@ def _check_client_auth(client, form):
 def _issue(subject, role, scope, audience, client_id, session_ends=None, client_name="", grant_id=None, cursor=None):
     if session_ends is None:
         session_ends = datetime.now() + timedelta(seconds=SESSION[role]["session"])
-    access, claims = mint_access_token(subject, role, scope, audience, client_id,
-                                       session_ends=session_ends)
-    refresh = secrets.token_urlsafe(32)
     grant_id = grant_id or secrets.token_hex(16)
+    access, claims = mint_access_token(subject, role, scope, audience, client_id,
+                                       session_ends=session_ends, grant_id=grant_id)
+    refresh = secrets.token_urlsafe(32)
     conn = portal.get_db() if cursor is None else None
     cur = conn.cursor() if cursor is None else cursor
     cur.execute("INSERT INTO oauth_refresh_tokens (token_hash, client_id, client_name, subject, role, "

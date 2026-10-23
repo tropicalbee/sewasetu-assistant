@@ -134,9 +134,18 @@ def portal_db(tmp_path, monkeypatch):
 @pytest.fixture
 def token_for(portal_db):
     from sevasetu.auth import oauth
+    from sevasetu.database.connection import transaction
     def mint(role, identity, audience=None, **kwargs):
-        return oauth.mint_access_token(role + ":" + identity, role, role,
-            audience or oauth.ISSUER + "/mcp/" + role, "synthetic-client", **kwargs)[0]
+        # Like a real sign-in, every access token belongs to a live grant family.
+        audience = audience or oauth.ISSUER + "/mcp/" + role
+        grant_id = kwargs.pop("grant_id", None) or os.urandom(8).hex()
+        with transaction() as (_, cur):
+            cur.execute("INSERT INTO oauth_refresh_tokens (token_hash, client_id, client_name, subject, role, "
+                        "scope, resource, created_at, expires_at, grant_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        (os.urandom(16).hex(), "synthetic-client", "Synthetic client", role + ":" + identity,
+                         role, role, audience, datetime.now(), datetime.now() + timedelta(hours=2), grant_id))
+        return oauth.mint_access_token(role + ":" + identity, role, role, audience, "synthetic-client",
+                                       grant_id=grant_id, **kwargs)[0]
     return mint
 
 

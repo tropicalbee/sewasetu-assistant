@@ -37,8 +37,10 @@
   Format parsing and contained authenticated downloads preserve privacy.
 - **Bound browser identity and grant lineage.** Single-use throttled OTPs,
   consent binding, CSRF and serialized refresh families address shared-device
-  risks. Existing access tokens expire naturally after family revocation;
-  registered program tokens support immediate revocation.
+  risks. Access tokens are bound to their grant family and checked on each MCP
+  request, so revoking a sign-in on a shared phone or kiosk takes effect at
+  once; the cost is one indexed lookup per call. Per-client OTP and
+  registration limits are database-backed so they hold across processes.
 - **Preserve the existing timestamp schema.** A shared IST clock maintains pension
   submission, decision, audit and SLA behavior across host timezones without a
   data migration. The scheduler transitions and audits the exact returned rows

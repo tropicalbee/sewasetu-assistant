@@ -64,7 +64,16 @@ class PortalTokenVerifier:
                         cur.execute('SELECT 1 FROM oauth_program_tokens WHERE jti = %s AND revoked_at IS NULL AND expires_at > %s', (claims['jti'], datetime.now()))
                         if not cur.fetchone():
                             return None
-                elif claims.get('kind') != 'access':
+                elif claims.get('kind') == 'access':
+                    # Sign-out, connected-app revocation and refresh replay end the
+                    # grant family; its access tokens stop working immediately.
+                    if not isinstance(claims.get('gid'), str):
+                        return None
+                    with transaction() as (_, cur):
+                        cur.execute('SELECT 1 FROM oauth_refresh_tokens WHERE grant_id = %s AND revoked_at IS NULL AND expires_at > %s', (claims['gid'], datetime.now()))
+                        if not cur.fetchone():
+                            return None
+                else:
                     return None
                 return PortalAccessToken(token=token, client_id=claims['client_id'], scopes=[self.role], expires_at=claims['exp'], resource=self.audience, subject=subject, role=self.role)
             except (jwt.PyJWTError, ValueError, TypeError, AttributeError):

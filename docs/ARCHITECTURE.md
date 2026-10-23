@@ -71,16 +71,20 @@ sequenceDiagram
 ```
 
 OTPs are single-use, challenge-bound, capped at five attempts and throttled to one
-issuance per minute. Browser role changes clear prior state; POST actions require
+issuance per minute per mobile and 60 sends per hour per client address (sized
+for a busy CSC kiosk); client registration is limited to 20 per hour per address.
+Officer passwords lock for 15 minutes after five failures. Browser role changes clear prior state; POST actions require
 CSRF. Private citizen status requires OTP step-up after the supplied DOB password.
 Consent is HMAC-bound to the displayed request and identity, with conditional
 subject consumption preventing stale browser authorization.
 
 Access JWTs last at most 20 minutes for citizens and 30 for officers. Consent fixes
 absolute session ends of two/eight hours. Refresh grants rotate within serialized
-families; replay or connected-app revocation ends the family. Already issued
-access JWTs remain usable until short expiry. Program tokens instead check their
-registered revocation state on each request. Browser logout and connected-app
+families; replay or connected-app revocation ends the family. Access JWTs carry
+their grant family (`gid`) and are checked against it on every MCP request, so
+ending a sign-in stops the application immediately. Program tokens check their
+registered revocation state on each request. The consent screen shows the
+redirect host and that client names are self-declared. Browser logout and connected-app
 revocation are separate controls.
 
 Client metadata URLs are disabled by default. Explicitly allowlisted HTTPS hosts

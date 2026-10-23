@@ -84,7 +84,8 @@ For a fresh database, review `database/schema.sql` before user-managed
 initialization. Existing databases need the additive migrations in
 `database/migrations/`, applied in order; migration 002 ends legacy refresh
 grants without family lineage, requiring sign-in again; 003 adds officer
-accounts and sign-in throttling; 004 adds the beneficiary lookup index. The
+accounts and sign-in throttling; 004 adds the beneficiary lookup index; 005
+adds per-client request counters for OTP and registration limits. The
 supplied seed is preserved under
 `database/seed/` and must be treated as private data. Schema and migration
 execution require operator review; application startup does not run migrations.

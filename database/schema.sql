@@ -145,3 +145,10 @@ CREATE TABLE IF NOT EXISTS login_throttle (
 
 -- One person, one live application, whichever mobile submitted it.
 CREATE INDEX IF NOT EXISTS idx_app_bank_dob ON applications(bank_account, dob);
+
+-- Per-client request counters (OTP sends, client registration).
+CREATE TABLE IF NOT EXISTS request_counters (
+    counter_key  VARCHAR(80) PRIMARY KEY,
+    window_start TIMESTAMP NOT NULL,
+    hits         INTEGER NOT NULL
+);
