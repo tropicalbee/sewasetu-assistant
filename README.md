@@ -191,7 +191,12 @@ Development runners, tests, database snapshots and the SMS simulator are exclude
 entry points. It requires private `DB_PASSWORD`, `ADMIN_PASSWORD`, `SECRET_KEY`
 and the canonical `PUBLIC_BASE_URL`. Its default Compose project name preserves
 the original named-volume prefix. Logs go to standard output; disable proxy access
-logging for OAuth codes and upload-ticket URLs. Use one ASGI worker until shared
+logging for OAuth codes and upload-ticket URLs. Containers run as unprivileged
+users and restart unless stopped; the portal starts after PostgreSQL reports
+ready, and `/healthz` reports `ok` or `unavailable` (HTTP 503) without details.
+Terminate TLS at a reverse proxy and set `FORWARDED_ALLOW_IPS` to its address so
+per-client OTP limits see the citizen's address; Uvicorn runs with
+`--proxy-headers`. Use one ASGI worker until shared
 signing-key cold-start behavior is verified.
 
 Container builds and startup, PostgreSQL gates, migrations, full seed

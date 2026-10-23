@@ -3,6 +3,7 @@ name: ${COMPOSE_PROJECT_NAME:-sewasetu-ai-handout}
 services:
   db:
     image: postgres:15
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${PGDATABASE:-sewasetu}
       POSTGRES_USER: ${PGUSER:-sewasetu}
@@ -11,11 +12,18 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ../database/seed/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
   app:
     build:
       context: ..
       dockerfile: infrastructure/docker/portal.Dockerfile
+    restart: unless-stopped
     ports:
       - "8000:8000"
     environment:
@@ -32,12 +40,17 @@ services:
       EVALUATION_REPORT_PATH: /var/sewasetu/evaluations/latest.json
       SECRET_KEY: ${SECRET_KEY:?Set a private random SECRET_KEY before starting containers}
       MCP_ENABLED_BLOCKS: ${MCP_ENABLED_BLOCKS:-Sonari,Rajapara}
+      # Address of the TLS reverse proxy whose X-Forwarded-For header is trusted,
+      # so per-client limits see the citizen's address rather than the proxy's.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
       # the address at which people reach this portal; stamped into sign-in tokens and
       # discovery documents, so it must be the public one when deployed
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
     depends_on:
-      - db
-      - smsgw
+      db:
+        condition: service_healthy
+      smsgw:
+        condition: service_started
     volumes:
       - uploads:/var/sewasetu/uploads
       - applogs:/var/log/sewasetu
@@ -47,6 +60,7 @@ services:
     build:
       context: ..
       dockerfile: infrastructure/docker/portal.Dockerfile
+    restart: unless-stopped
     environment:
       TZ: Asia/Kolkata
       PGHOST: db
@@ -58,9 +72,14 @@ services:
     # Run the deemed-approval job once at startup (so a freshly restored
     # database is brought up to date), then wait until 02:00 IST for each daily run.
     command: ["python", "-m", "sevasetu.jobs.deemed_approval", "--schedule"]
+    # The image healthcheck probes the web listener, which this service does not run.
+    healthcheck:
+      disable: true
     depends_on:
-      - db
-      - smsgw
+      db:
+        condition: service_healthy
+      smsgw:
+        condition: service_started
     volumes:
       - applogs:/var/log/sewasetu
 
@@ -68,6 +87,7 @@ services:
     build:
       context: ..
       dockerfile: infrastructure/docker/sms_gateway.Dockerfile
+    restart: unless-stopped
     # internal only — reached by the app over the docker network and exposed to
     # users via the app at /__gateway/ (so no second host port is needed)
     expose:
