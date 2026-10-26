@@ -123,13 +123,13 @@ application submitted before `SMS_SIMULATED_IMPORTED_BEFORE`. Startup fails if
 `SMS_SIMULATED=true` without that setting.
 
 **Acceptance criteria:**
-- [ ] Panel shows only the session mobile's messages; nothing when the flag is off
-- [ ] No panel for an imported number; message says the code goes by SMS only
-- [ ] Another browser session cannot see the messages (no session, different mobile)
-- [ ] Gateway unavailable: OTP page still works; panel says messages are unavailable
+- [x] Panel shows only the session mobile's messages; nothing when the flag is off
+- [x] No panel for an imported number; message says the code goes by SMS only
+- [x] Another browser session cannot see the messages (no session, different mobile)
+- [x] Gateway unavailable: OTP page still works; panel says messages are unavailable
 
 **Verification:**
-- [ ] New `tests/test_simulated_sms.py` covering each criterion with a stub gateway; full suite passes
+- [x] New `tests/test_simulated_sms.py` covering each criterion with a stub gateway; full suite passes
 
 **Dependencies:** None
 **Files:** `src/sevasetu/config.py`, `src/sevasetu/auth/simulated_sms.py` (new), `src/sevasetu/web/citizen.py`, `src/sevasetu/web/templates/_simulated_sms.html` (new) and `verify.html`, `tests/test_simulated_sms.py` (new)
@@ -142,12 +142,12 @@ to the OAuth request's pending mobile) and `/status/verify`. Add the banner to
 `base.html` in simulated mode ([ui_spec.md](../docs/spec/ui_spec.md) §5.4).
 
 **Acceptance criteria:**
-- [ ] A tester completes assistant sign-in using only the panel
-- [ ] The panel is bound to the OAuth request in this browser's session, never to a URL parameter
-- [ ] Banner appears on every page only in simulated mode
+- [x] A tester completes assistant sign-in using only the panel
+- [x] The panel is bound to the OAuth request in this browser's session, never to a URL parameter
+- [x] Banner appears on every page only in simulated mode
 
 **Verification:**
-- [ ] Tests: OAuth login renders the right messages; other request IDs rejected; banner on/off; full suite passes
+- [x] Tests: OAuth login renders the right messages; other request IDs rejected; banner on/off; full suite passes
 
 **Dependencies:** T6
 **Files:** `src/sevasetu/auth/oauth.py`, `src/sevasetu/web/citizen.py`, `src/sevasetu/web/templates/oauth_login.html`, `src/sevasetu/web/templates/base.html`, `src/sevasetu/web/static/css/portal.css`, `tests/test_simulated_sms.py`
@@ -162,20 +162,20 @@ text with the same messages. Update the upload page states
 ([ui_spec.md](../docs/spec/ui_spec.md) §5.2) and the tool's instructions (TR-C3).
 
 **Acceptance criteria:**
-- [ ] `curl -F document=@proof.png <upload_url>` attaches the proof; preview then succeeds
-- [ ] Ticket single use, 10-minute expiry, size and content checks unchanged
-- [ ] CSRF still enforced on every other POST route
+- [x] `curl -F document=@proof.png <upload_url>` attaches the proof; preview then succeeds
+- [x] Ticket single use, 10-minute expiry, size and content checks unchanged
+- [x] CSRF still enforced on every other POST route
 
 **Verification:**
-- [ ] Tests: sessionless upload succeeds; reuse refused; expired refused; bad file refused; CSRF on another route still enforced; full suite passes
+- [x] Tests: sessionless upload succeeds; reuse refused; expired refused; bad file refused; CSRF on another route still enforced; full suite passes
 
 **Dependencies:** None (no file shared with T6 or T7)
 **Files:** `src/sevasetu/web/security.py`, `src/sevasetu/web/documents.py`, `src/sevasetu/documents.py`, `src/sevasetu/web/templates/agent_upload.html`, `tests/test_agent_upload.py` (new)
 **Scope:** M
 
 ### Checkpoint 2
-- [ ] Scripted end-to-end test: OAuth sign-in via the panel, sessionless proof upload, submission, SMS present
-- [ ] Full suite and scripted scenarios pass
+- [x] Scripted end-to-end test: OAuth sign-in via the panel, sessionless proof upload, submission, SMS present
+- [x] Full suite and scripted scenarios pass
 - [ ] Owner review
 
 ---

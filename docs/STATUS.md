@@ -12,6 +12,9 @@ still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| `python -m pytest -q --tb=short` (27 Oct 2026, Phase 2 T6-T8 after review fixes) | 350 passed in 105.42s; one Starlette WSGI deprecation warning; includes the Checkpoint 2 end-to-end test `tests/test_tester_path.py` |
+| `python -m evaluations` (27 Oct 2026, Phase 2) | 44 passed; report published |
+| `python -m compileall -q src services evaluations tests` (27 Oct, Phase 2) | Exit 0 |
 | `python -m pytest -q --tb=short` (27 Oct 2026, Phase 1 T1-T5 after review fixes) | 286 passed in 69.88s; one Starlette WSGI deprecation warning; `evaluations/reports/latest.json` byte-identical before and after |
 | `python -m evaluations` (27 Oct 2026) | 44 passed; report published |
 | `python -m compileall -q src services evaluations tests` (27 Oct) | Exit 0 |
@@ -24,6 +27,37 @@ still outstanding (see below).
 | `pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist/final .` (13 Oct) | sevasetu 0.1.0 wheel built; not rebuilt since |
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
+
+## Phase 2 tester path (27 October 2026, uncommitted)
+
+| Task | Change |
+|---|---|
+| T6 (D1) | `SMS_SIMULATED` / `SMS_SIMULATED_IMPORTED_BEFORE`; startup refuses simulated mode without the cutoff or with a gateway other than the internal simulator. `/verify` shows the Simulated SMS panel for the session's pending mobile only (last 10 minutes, newest first, masked number, manual refresh); withheld for imported numbers (application before the cutoff, of unknown date, or without proof); gateway faults leave the OTP page working; `/verify` is `no-store` |
+| T7 (D1) | Same panel on `/status/verify` and the citizen OTP step of `/oauth/login` (bound to the session's request row, never a URL parameter; none for officers); test-deployment banner on every portal page in simulated mode; OTP inputs labelled; a blank OTP no longer resets the assistant sign-in |
+| T8 (D4) | `POST /agent-upload/<ticket>` works without a browser session; only that endpoint is exempt from CSRF. Browsers get HTML; other clients get short plain text with the same messages. Used or expired links return 404 "This link has expired..." in both channels (ui_spec 5.2); bodies over the 6 MB limit get the size message. Upload instructions describe the direct route (TR-C3) |
+
+Checkpoint 2 is covered by `tests/test_tester_path.py`, run in-process over ASGI:
+OAuth sign-in using only the panel, sessionless upload, MCP submission, then
+database row, SUBMIT audit and "application received" SMS checked. It is not a
+run against containers or a real MCP client (T12, T13).
+
+A fresh-context code review and a security audit were run. The code review's two
+Important findings (blank OTP reset the sign-in; over-limit uploads got a bare
+413 page) were fixed with regression tests. The audit found nothing Critical,
+High or Medium. Fixed from both: proof-less records count as imported, so a
+cutoff set too early cannot open imported accounts; simulated mode only with the
+internal simulator; strict ASCII digits; the pending mobile is dropped after a
+successful `/verify`; quoted upload example with a file-name confirmation;
+an "expired after upload" hint; an empty-inbox message; malformed gateway replies
+handled; extra tests for the client-side number filter, the status page for
+imported numbers, timezone-aware cutoffs and the OAuth 429 path.
+
+Accepted, not changed: in simulated mode the OTP page reveals whether a number
+is imported (inherent to D1: new numbers see messages, imported ones never do);
+each panel render calls the gateway (simulated mode only); an unreferenced proof
+file can remain if a transaction fails after the file is written (T18
+housekeeping); Werkzeug's default error pages (CSRF 400, 404) carry no banner;
+`infrastructure/compose.yaml` does not yet pass the two new variables (T12).
 
 ## Phase 1 correctness gaps (27 October 2026, uncommitted)
 

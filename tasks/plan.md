@@ -87,9 +87,9 @@ T15 and T16 run in parallel once T14 fixes the report shape.
 
 ### Phase 2: Testers can complete the citizen path (P0, Lane A)
 
-- [ ] T6: Simulated SMS panel on the web apply OTP page (D1)
-- [ ] T7: Simulated SMS panel on OAuth and status OTP pages, test-deployment banner (D1)
-- [ ] T8: Direct proof upload through the ticket link (D4)
+- [x] T6: Simulated SMS panel on the web apply OTP page (D1)
+- [x] T7: Simulated SMS panel on OAuth and status OTP pages, test-deployment banner (D1)
+- [x] T8: Direct proof upload through the ticket link (D4)
 
 **Checkpoint 2:** a scripted test signs in through OAuth using only the panel,
 uploads proof without a browser session, submits, and finds the SMS.
