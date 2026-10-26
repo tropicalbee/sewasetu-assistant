@@ -19,8 +19,10 @@ assigned to them.
 
 1. officer_list_applications shows the pending queue, oldest first, with each
    item's decision_due_by. Point out items close to their due date.
-2. officer_get_application shows the case and audit history. The age proof is
-   viewed in the department portal at portal_url.
+2. officer_get_application shows the case, rule checks and audit history. Tell
+   the officer about every check whose passed is not true. The checks inform the
+   officer; they never decide, so do not recommend a decision from them. The age
+   proof is viewed in the department portal at portal_url.
 3. To decide, ask the officer for APPROVED or REJECTED and the reason in their
    own words, read both back, and only after explicit confirmation call
    officer_decide_application with confirmed=true. The reason is recorded
@@ -75,7 +77,7 @@ def _decision_fields(status, submitted_at):
     return {
         "decision_due_by": _timestamp(portal.decision_due(submitted_at)),
         "days_pending": (portal.now_ist() - submitted_at).days if submitted_at else None,
-        "can_decide": submitted_at is None or submitted_at >= portal.decision_cutoff(),
+        "can_decide": portal.can_decide(status, submitted_at),
     }
 
 
@@ -163,11 +165,13 @@ def officer_list_applications(
 
 @common.safe_tool
 def officer_get_application(application_id: StrictInt | None = None, application_no: str | None = None) -> dict[str, Any]:
-    """Review an application in your blocks and its audit history.
+    """Review an application in your blocks, its rule checks and audit history.
 
     Give either application_id or application_no (e.g. SSP26123456). Contact and
-    bank numbers are masked. Age-proof files remain on the portal; the returned
-    portal URL requires a separate department portal sign-in.
+    bank numbers are masked. checks lists age at submission, age proof, other live
+    applications for the same person or mobile, and the decision window; passed is
+    true, false, or null when a check does not apply. Age-proof files remain on
+    the portal; the returned portal URL requires a separate department portal sign-in.
     """
     _, blocks = _officer()
     if (application_id is None) == (not application_no):
@@ -201,6 +205,10 @@ def officer_get_application(application_id: StrictInt | None = None, application
             (application_id,),
         )
         audit_rows = cur.fetchall()
+        checks = portal.rule_checks(cur, {
+            "id": row[0], "dob": row[4], "mobile": row[3], "bank_account": row[10],
+            "has_age_proof": row[12], "status": row[13], "submitted_at": row[14],
+        }, blocks)
     application = {
         "application_id": row[0],
         "application_no": row[1],
@@ -233,6 +241,7 @@ def officer_get_application(application_id: StrictInt | None = None, application
     return {
         "ok": True,
         "application": application,
+        "checks": checks,
         "audit": audit,
         "portal_url": oauth.ISSUER + "/admin/application/%d" % application_id,
     }

@@ -17,6 +17,13 @@
   <tr><th>Submitted</th><td>{{ a[12] }}</td></tr>
   <tr><th>Decided</th><td>{{ a[13] or '-' }} {% if a[14] %}by {{ a[14] }}{% endif %}</td></tr>
 </table>
+<h3 id="rule-checks-heading">Rule checks</h3>
+<p class="note">These checks help your review. They do not decide; the decision and reason are yours.</p>
+<ul class="rule-checks" aria-labelledby="rule-checks-heading">
+{% for check in checks %}
+  <li>{% if check.passed is sameas true %}<span class="ok">&#10003;</span>{% elif check.passed is sameas false %}<span class="fail">&#10007;</span>{% else %}<span class="na">&ndash;</span>{% endif %} {{ check.label }}</li>
+{% endfor %}
+</ul>
 {% if can_decide %}
 <h3>Decision</h3>
 {% if due %}<p class="note">Decide by {{ due }}. After that the application stands approved by law.</p>{% endif %}

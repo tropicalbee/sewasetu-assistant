@@ -36,6 +36,7 @@ def application(principal):
     def create(
         *, block="Sonari", status="PENDING", mobile=None,
         submitted_at=None, doc_path="/private/proof.pdf",
+        bank_account="123456789012", dob=date(1950, 1, 1),
     ):
         submitted_at = submitted_at or officer.portal.now_ist() - timedelta(days=1)
         sequence = next(_sequence)
@@ -47,8 +48,8 @@ def application(principal):
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                 (
                     "SSPTEST%05d" % sequence, "Synthetic applicant", mobile or "98000%05d" % sequence,
-                    date(1950, 1, 1), "Female", "Married", "Synthetic husband",
-                    "Synthetic village", block, "123456789012", "SBIN0003077",
+                    dob, "Female", "Married", "Synthetic husband",
+                    "Synthetic village", block, bank_account, "SBIN0003077",
                     doc_path, status, submitted_at,
                 ),
             )
@@ -347,3 +348,150 @@ def test_portal_decision_records_reason_and_refuses_overdue(application, fixed_c
     fresh = application(submitted_at=fixed_clock - timedelta(days=1))
     form_post(client, "/admin/reject/%d" % fresh, {"note": "  Proof unreadable  "})
     assert _state(fresh) == (("REJECTED", "pilot-officer"), [("REJECTED", "admin:pilot-officer", "Proof unreadable")])
+
+
+def _checks(application_id):
+    result = officer.officer_get_application(application_id)
+    assert result["ok"] is True
+    assert [c["name"] for c in result["checks"]] == list(officer.portal.RULE_CHECKS)
+    return {check["name"]: check for check in result["checks"]}
+
+
+def _number(application_id):
+    with officer.common.transaction() as (_, cur):
+        cur.execute("SELECT application_no FROM applications WHERE id = %s", (application_id,))
+        return cur.fetchone()[0]
+
+
+def test_rule_checks_pass_for_a_clean_pending_case(application, fixed_clock):
+    application_id = application(submitted_at=fixed_clock - timedelta(days=2), bank_account="111100002222")
+    checks = _checks(application_id)
+    assert all(check["passed"] is True for check in checks.values())
+    assert checks["age_at_submission_60_plus"]["label"] == "76 years at submission: meets the 60-year rule"
+    assert checks["age_proof_attached"]["label"] == "Age proof attached"
+    assert checks["no_other_live_application_same_person"]["label"] == (
+        "No other live application for this bank account and date of birth")
+    assert checks["no_other_live_application_same_mobile"]["label"] == (
+        "No other live application for this mobile number")
+    assert checks["within_decision_window"]["label"] == "Decide by 2 Nov 2026, 12:00 (13 days left)"
+
+
+def test_rule_checks_flag_every_failure_without_unmasking(application, fixed_clock):
+    application_id = application(
+        submitted_at=fixed_clock - timedelta(days=20), doc_path="", mobile="9876543210",
+        bank_account="555566667777", dob=date(1969, 6, 1),
+    )
+    same_person = application(status="APPROVED", bank_account="555566667777", dob=date(1969, 6, 1))
+    same_mobile = application(block="Rajapara", mobile="9876543210", bank_account="999988887777")
+    with officer.common.transaction() as (_, cur):
+        cur.execute("SELECT count(*) FROM audit_log")
+        audit_before = cur.fetchone()[0]
+    checks = _checks(application_id)
+    assert all(check["passed"] is False for check in checks.values())
+    assert checks["age_at_submission_60_plus"]["label"] == "57 years at submission: below 60"
+    assert checks["age_proof_attached"]["label"] == "Age proof missing"
+    assert checks["no_other_live_application_same_person"]["label"] == (
+        "Another live application exists for this bank account and date of birth: %s" % _number(same_person))
+    assert checks["no_other_live_application_same_mobile"]["label"] == (
+        "Another live application exists for this mobile number: %s" % _number(same_mobile))
+    assert checks["within_decision_window"]["label"] == "Past the 15-day limit: stands approved by law"
+    labels = repr(checks)
+    assert "9876543210" not in labels and "555566667777" not in labels and "1969" not in labels
+    # Reading the checks changes nothing.
+    assert _state(application_id) == (("PENDING", None), [])
+    with officer.common.transaction() as (_, cur):
+        cur.execute("SELECT count(*) FROM audit_log")
+        assert cur.fetchone()[0] == audit_before
+
+
+def test_age_check_uses_the_submission_date(application, fixed_clock):
+    # 59 when submitted ten days ago, 60 today: the rule applies at submission.
+    application_id = application(submitted_at=fixed_clock - timedelta(days=10), dob=date(1966, 10, 15),
+                                 bank_account="222233334444")
+    check = _checks(application_id)["age_at_submission_60_plus"]
+    assert check["passed"] is False and check["label"] == "59 years at submission: below 60"
+
+
+def test_only_other_live_applications_count(application, fixed_clock):
+    application_id = application(mobile="9811111111", bank_account="333344445555")
+    for status in ("REJECTED", "WITHDRAWN"):
+        application(status=status, mobile="9811111111", bank_account="333344445555")
+    checks = _checks(application_id)
+    assert checks["no_other_live_application_same_person"]["passed"] is True
+    assert checks["no_other_live_application_same_mobile"]["passed"] is True
+    application(status="DEEMED_APPROVED", bank_account="333344445555")
+    assert _checks(application_id)["no_other_live_application_same_person"]["passed"] is False
+
+
+def test_live_application_outside_officer_blocks_is_counted_not_named(application, fixed_clock):
+    application_id = application(mobile="9822222222", bank_account="444455556666")
+    hidden = application(block="Namti", mobile="9822222222", bank_account="444455556666")
+    checks = _checks(application_id)
+    for name, subject in (("no_other_live_application_same_person", "this bank account and date of birth"),
+                          ("no_other_live_application_same_mobile", "this mobile number")):
+        assert checks[name]["passed"] is False
+        assert checks[name]["label"] == "Another live application exists for %s: 1 in another block" % subject
+    assert _number(hidden) not in repr(checks)
+
+
+def test_decision_window_not_applicable_once_decided(application, fixed_clock):
+    application_id = application(status="APPROVED", bank_account="666677778888")
+    check = _checks(application_id)["within_decision_window"]
+    assert check["passed"] is None and check["label"] == "No decision due: status is APPROVED"
+
+
+def test_unrecorded_fields_make_checks_not_applicable(application, fixed_clock):
+    application_id = application(dob=None, bank_account="")
+    checks = _checks(application_id)
+    assert checks["age_at_submission_60_plus"]["passed"] is None
+    assert checks["age_at_submission_60_plus"]["label"] == "Age at submission unknown: date of birth not recorded"
+    assert checks["no_other_live_application_same_person"]["passed"] is None
+    assert checks["no_other_live_application_same_person"]["label"] == (
+        "Cannot check: bank account or date of birth not recorded")
+
+
+def test_duplicate_label_names_at_most_ten_applications(application, fixed_clock):
+    application_id = application(mobile="9833333333", bank_account="777788889999")
+    others = [application(mobile="9833333333", bank_account="1000%08d" % n) for n in range(12)]
+    application(block="Namti", mobile="9833333333", bank_account="200011112222")
+    label = _checks(application_id)["no_other_live_application_same_mobile"]["label"]
+    named = ", ".join(_number(other) for other in others[:10])
+    assert label == ("Other live applications exist for this mobile number: %s, 2 more, 1 in another block" % named)
+
+
+def test_plural_duplicates_named_and_counted(application, fixed_clock):
+    application_id = application(mobile="9844444444", bank_account="300011112222")
+    named = application(mobile="9844444444", bank_account="300011113333")
+    for _ in range(2):
+        application(block="Namti", mobile="9844444444", bank_account="300011114444")
+    label = _checks(application_id)["no_other_live_application_same_mobile"]["label"]
+    assert label == "Other live applications exist for this mobile number: %s, 2 in other blocks" % _number(named)
+
+
+@pytest.mark.parametrize("age, passed, left", [
+    (timedelta(days=15), True, "less than a day left"),
+    (timedelta(days=15, microseconds=1), False, None),
+    (timedelta(days=14), True, "1 day left"),
+    (timedelta(days=13, hours=23), True, "1 day left"),
+])
+def test_decision_window_check_boundaries(application, fixed_clock, age, passed, left):
+    application_id = application(submitted_at=fixed_clock - age, bank_account="400011112222")
+    check = _checks(application_id)["within_decision_window"]
+    assert check["passed"] is passed
+    if left:
+        assert check["label"].endswith("(%s)" % left)
+    else:
+        assert check["label"] == "Past the 15-day limit: stands approved by law"
+
+
+def test_checks_for_unrecorded_mobile_and_submission_time(application, fixed_clock):
+    application_id = application(bank_account="500011112222")
+    with officer.common.transaction() as (_, cur):
+        cur.execute("UPDATE applications SET mobile = NULL, submitted_at = NULL WHERE id = %s", (application_id,))
+    checks = _checks(application_id)
+    assert checks["age_at_submission_60_plus"]["passed"] is None
+    assert checks["age_at_submission_60_plus"]["label"] == "Age at submission unknown: submission time not recorded"
+    assert checks["no_other_live_application_same_mobile"]["passed"] is None
+    assert checks["no_other_live_application_same_mobile"]["label"] == "Cannot check: mobile number not recorded"
+    assert checks["within_decision_window"]["passed"] is True
+    assert checks["within_decision_window"]["label"] == "No submission time recorded: no deemed-approval date"

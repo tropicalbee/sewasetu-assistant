@@ -218,3 +218,58 @@ def test_named_officer_cannot_revoke_department_program_token(sonari_officer):
         cur.execute("SELECT revoked_at FROM oauth_program_tokens WHERE jti = %s", ("department-jti",))
         assert cur.fetchone()[0] is None
     assert form_post(client, "/admin/tokens", {"revoke_subject": "x"}).status_code == 200
+
+
+def _case_page(client, application_id):
+    response = client.get("/admin/application/%d" % application_id)
+    assert response.status_code == 200
+    return response.data.decode()
+
+
+def test_admin_case_page_shows_the_officer_tool_rule_checks(mcp_principal):
+    import html
+    case = _application("Sonari")
+    _application("Sonari")  # same bank account and date of birth: a duplicate person
+    checks = officer_mcp.officer_get_application(case)["checks"]
+    assert any(check["passed"] is False for check in checks)
+    page = _case_page(_signed_in("sonari.bdo"), case)
+    assert 'class="rule-checks"' in page
+    for check in checks:
+        assert html.escape(check["label"]) in page
+    assert page.count('class="ok"') == sum(check["passed"] is True for check in checks)
+    assert page.count('class="fail"') == sum(check["passed"] is False for check in checks)
+    assert "&#10003;" in page and "&#10007;" in page
+
+
+def test_admin_case_page_past_cutoff_shows_notice_not_form(sonari_officer, monkeypatch):
+    from datetime import timedelta
+    case = _application("Sonari")
+    later = officer_mcp.portal.now_ist() + timedelta(days=16)
+    monkeypatch.setattr(officer_mcp.portal, "now_ist", lambda: later)
+    client = _signed_in("sonari.bdo")
+    page = _case_page(client, case)
+    assert "Past the 15-day limit: stands approved by law" in page
+    assert "stands approved by law and will be recorded as deemed approved" in page
+    assert "/admin/approve/" not in page and "/admin/reject/" not in page
+    form_post(client, "/admin/approve/%d" % case, {"note": "Reviewed"})
+    assert _status(case) == ("PENDING", None)
+
+
+def test_admin_case_page_shows_decide_by_date_for_open_case(sonari_officer, monkeypatch):
+    from datetime import datetime
+    monkeypatch.setattr(officer_mcp.portal, "now_ist", lambda: datetime(2026, 10, 30, 10, 30))
+    case = _application("Sonari")
+    page = _case_page(_signed_in("sonari.bdo"), case)
+    assert "Decide by 14 Nov 2026, 10:30. After that" in page
+    assert "Decide by 14 Nov 2026, 10:30 (15 days left)" in page
+    assert "/admin/approve/%d" % case in page
+
+
+
+def test_admin_case_page_marks_checks_that_do_not_apply(mcp_principal):
+    case = _application("Sonari", status="APPROVED")
+    checks = officer_mcp.officer_get_application(case)["checks"]
+    page = _case_page(_signed_in("sonari.bdo"), case)
+    assert sum(check["passed"] is None for check in checks) == 1
+    assert page.count('class="na"') == 1 and "&ndash;" in page
+    assert "No decision due: status is APPROVED" in page

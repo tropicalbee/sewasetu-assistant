@@ -72,11 +72,15 @@ def admin_view(app_id):
         abort(404)
     cur.execute('SELECT at, action, actor, note FROM audit_log WHERE application_id = %s ORDER BY at ASC', (app_id,))
     audit = cur.fetchall()
+    checks = portal.rule_checks(cur, {'id': app_id, 'dob': row[3], 'mobile': row[2], 'bank_account': row[8],
+                                      'has_age_proof': bool(row[10]), 'status': row[11], 'submitted_at': row[12]},
+                                officer.blocks)
     cur.close()
     conn.close()
-    can_decide = row[11] == 'PENDING' and (row[12] is None or row[12] >= portal.decision_cutoff())
+    can_decide = portal.can_decide(row[11], row[12])
+    due = portal.decision_due(row[12])
     return render_template('admin_view.html', a=row, app_id=app_id, audit=audit, can_decide=can_decide,
-                           due=portal.decision_due(row[12]), sla=portal.SLA_DAYS)
+                           due=portal.format_due(due) if due else None, sla=portal.SLA_DAYS, checks=checks)
 
 def _admin_decide(app_id, new_status, note):
     """Approve/reject a PENDING application, recording who decided and when."""
