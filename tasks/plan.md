@@ -77,11 +77,11 @@ T15 and T16 run in parallel once T14 fixes the report shape.
 
 ### Phase 1: Correctness gaps (P0, Lane A)
 
-- [ ] T1: Assistant submission sends the "application received" SMS (TR-C1)
-- [ ] T2: Pension amount read from policy by assistant and portal (TR-C2)
-- [ ] T3: Signing-key creation serialised (D9)
-- [ ] T4: Migration 006, unique application number (D10)
-- [ ] T5: Test suite no longer rewrites the committed evaluation report
+- [x] T1: Assistant submission sends the "application received" SMS (TR-C1)
+- [x] T2: Pension amount read from policy by assistant and portal (TR-C2)
+- [x] T3: Signing-key creation serialised (D9)
+- [x] T4: Migration 006, unique application number (D10)
+- [x] T5: Test suite no longer rewrites the committed evaluation report
 
 **Checkpoint 1:** full suite and scripted scenarios pass; owner reviews the diff.
 

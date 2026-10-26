@@ -25,12 +25,12 @@ assistant "An SMS confirms it." Send the same text after the transaction commits
 through the shared `portal.send_sms` (FR-C7, TR-C1, D5).
 
 **Acceptance criteria:**
-- [ ] A successful assistant submission sends exactly one SMS with the web channel's text to the signed-in mobile, after commit
-- [ ] A refused submission sends no SMS
-- [ ] An SMS gateway failure does not fail the submission (logged, as on the web)
+- [x] A successful assistant submission sends exactly one SMS with the web channel's text to the signed-in mobile, after commit
+- [x] A refused submission sends no SMS
+- [x] An SMS gateway failure does not fail the submission (logged, as on the web)
 
 **Verification:**
-- [ ] New tests in `tests/test_citizen.py` (sent once; not sent on refusal; gateway failure tolerated); full suite passes
+- [x] New tests in `tests/test_citizen.py` (sent once; not sent on refusal; gateway failure tolerated); full suite passes
 
 **Dependencies:** None
 **Files:** `src/sevasetu/mcp/citizen.py`, `tests/test_citizen.py`
@@ -43,11 +43,11 @@ Add `monthly_amount_rupees = 250` to `policy.ini`, load it into `PensionPolicy`,
 and use it in both places (FR-C2, TR-C2, D12).
 
 **Acceptance criteria:**
-- [ ] `policy.ini` holds the amount; `citizen_scheme_info` and `/about` show the loaded value
-- [ ] No other literal `250` remains for the pension amount in `src/`
+- [x] `policy.ini` holds the amount; `citizen_scheme_info` and `/about` show the loaded value
+- [x] No other literal `250` remains for the pension amount in `src/`
 
 **Verification:**
-- [ ] Test that both outputs follow a changed policy value; full suite passes
+- [x] Test that both outputs follow a changed policy value; full suite passes
 
 **Dependencies:** None
 **Files:** `src/sevasetu/domain/policy.ini`, `src/sevasetu/domain/pension.py`, `src/sevasetu/mcp/citizen.py`, `src/sevasetu/web/templates/about.html`, `tests/test_shared.py`
@@ -61,11 +61,11 @@ before commit. Take a transaction-scoped advisory lock, re-check, insert, commit
 then read the oldest row (D9).
 
 **Acceptance criteria:**
-- [ ] Concurrent first calls produce one row and the same `kid` in every caller
-- [ ] Existing-key path unchanged (no lock taken when a key exists)
+- [x] Concurrent first calls produce one row and the same `kid` in every caller
+- [x] Existing-key path unchanged (no lock taken when a key exists)
 
 **Verification:**
-- [ ] Regression test with concurrent callers on the SQLite fixture (lock call asserted); an extra gate in `tests/integration/postgres.py` for real concurrency (run in T11)
+- [x] Regression test with concurrent callers on the SQLite fixture (lock call asserted); an extra gate in `tests/integration/postgres.py` for real concurrency (run in T11)
 
 **Dependencies:** None
 **Files:** `src/sevasetu/auth/oauth.py`, `tests/test_shared.py`, `tests/integration/postgres.py`
@@ -78,11 +78,11 @@ same index to `database/schema.sql` (D10). The seed has no duplicates
 ([schema.md](../docs/spec/schema.md) §6).
 
 **Acceptance criteria:**
-- [ ] Migration is idempotent (`IF NOT EXISTS`) and changes no data
-- [ ] `schema.sql` and the migration define the same index name
+- [x] Migration is idempotent (`IF NOT EXISTS`) and changes no data
+- [x] `schema.sql` and the migration define the same index name
 
 **Verification:**
-- [ ] Test asserting the index statement exists in both files; full suite passes. Applied on PostgreSQL in T11
+- [x] Test asserting the index statement exists in both files; full suite passes. Applied on PostgreSQL in T11
 
 **Dependencies:** None
 **Files:** `database/migrations/006_application_no_unique.sql` (new), `database/schema.sql`, `tests/test_integrity.py`
@@ -95,18 +95,18 @@ same index to `database/schema.sql` (D10). The seed has no duplicates
 must write to a temporary path; only `python -m evaluations` publishes.
 
 **Acceptance criteria:**
-- [ ] `git status` shows no change to `evaluations/reports/latest.json` after a full test run
-- [ ] `python -m evaluations` still writes the report
+- [x] `git status` shows no change to `evaluations/reports/latest.json` after a full test run
+- [x] `python -m evaluations` still writes the report
 
 **Verification:**
-- [ ] Full suite run followed by `git status --short` (read-only)
+- [ ] Full suite run followed by `git status --short` (read-only) — suite verified by file hash (unchanged); `git status` stays `M` until the owner restores the file once
 
 **Dependencies:** None
 **Files:** `tests/test_evals.py`, `evaluations/runner.py` (only if the path is hard-coded there)
 **Scope:** XS
 
 ### Checkpoint 1
-- [ ] Full suite and scripted scenarios pass; compile check clean
+- [x] Full suite and scripted scenarios pass; compile check clean
 - [ ] Owner reviews the diff
 
 ---

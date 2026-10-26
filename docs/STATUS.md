@@ -1,6 +1,6 @@
 # Verification status
 
-Updated 23 October 2026. Runtime source is `src/sevasetu`; database assets,
+Updated 27 October 2026. Runtime source is `src/sevasetu`; database assets,
 infrastructure, development services and evaluations are kept separate. The
 original portal URLs, OAuth/MCP contracts and pension policy are unchanged;
 rules the Director's note requires have been added on top (see
@@ -12,6 +12,10 @@ still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| `python -m pytest -q --tb=short` (27 Oct 2026, Phase 1 T1-T5 after review fixes) | 286 passed in 69.88s; one Starlette WSGI deprecation warning; `evaluations/reports/latest.json` byte-identical before and after |
+| `python -m evaluations` (27 Oct 2026) | 44 passed; report published |
+| `python -m compileall -q src services evaluations tests` (27 Oct) | Exit 0 |
+| `pytest tests/integration/postgres.py --collect-only -q` (27 Oct) | 6 collected (adds the signing-key gate); not run, needs PostgreSQL (T11) |
 | `python -m pytest -q --tb=short` (23 Oct 2026, after review fixes) | 275 passed in 104.39s; one Starlette WSGI deprecation warning |
 | `python -m pytest -q --tb=short` (13 Oct 2026, before this work) | 190 passed in 36.75s; same warning |
 | `python -m compileall -q src services evaluations tests` (13 Oct) | Exit 0 |
@@ -20,6 +24,23 @@ still outstanding (see below).
 | `pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist/final .` (13 Oct) | sevasetu 0.1.0 wheel built; not rebuilt since |
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
+
+## Phase 1 correctness gaps (27 October 2026, uncommitted)
+
+| Task | Change |
+|---|---|
+| T1 (D5) | `citizen_submit_application` sends the web form's "application received" SMS after commit; any notification fault is logged, never reported as a failed submission |
+| T2 (D12) | `monthly_amount_rupees` in `policy.ini`; used by `citizen_scheme_info`, `/` and `/about` |
+| T3 (D9) | Signing-key creation under a transaction-scoped advisory lock with re-check in a fresh transaction |
+| T4 (D10) | Migration 006 and `schema.sql`: unique index `uq_app_application_no` |
+| T5 | Tests publish the persona report under `tmp_path`; only `python -m evaluations` (`--publish-evaluation-report`) writes `evaluations/reports/latest.json`; a session guard fails any test run that rewrites it |
+
+An independent code review (fresh context) approved with no Critical or
+Important findings. Its suggestions were applied: post-commit SMS faults
+contained, isolation-independent key re-check, the PostgreSQL gate fails rather
+than skips on a non-empty table, a narrower hard-coded-amount check, a
+duplicate-finder note in migration 006, and idempotence and duplicate-beneficiary
+tests. Not changed: amount passed per render call rather than a context processor.
 
 ## Work completed on 23 October 2026
 
@@ -53,8 +74,8 @@ regression test.
 
 Accepted and documented, not changed: per-client limits depend on correct
 `FORWARDED_ALLOW_IPS`; the beneficiary check reveals whether a bank account and
-date of birth hold a live application; `application_no` has no database unique
-constraint; citizens may withdraw after the 15-day limit until the job runs;
+date of birth hold a live application; `application_no` had no database unique
+constraint (added 27 Oct, migration 006); citizens may withdraw after the 15-day limit until the job runs;
 citizen status reads cover all blocks (owner to confirm against the pilot scope).
 Named volumes created under the earlier root-run image may need their ownership
 changed before uploads work under the non-root image (not verified).
@@ -77,7 +98,7 @@ No files were deleted during restructuring.
 ## Not yet verified
 
 - Container build and startup, including the non-root images and healthchecks
-- PostgreSQL integration gates, migrations 001-005 and seed-scale behavior
+- PostgreSQL integration gates, migrations 001-006 and seed-scale behavior
 - External MCP clients completing the OAuth sign-in for both roles
 - Real-model persona evaluations
 - Deployment, HTTPS, reverse-proxy address forwarding and messaging-gateway integration
