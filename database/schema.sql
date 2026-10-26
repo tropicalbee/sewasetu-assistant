@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS otps (
 
 CREATE INDEX IF NOT EXISTS idx_app_mobile ON applications(mobile);
 CREATE INDEX IF NOT EXISTS idx_app_status ON applications(status);
+-- Application numbers are unique (migration 006).
+CREATE UNIQUE INDEX IF NOT EXISTS uq_app_application_no ON applications(application_no);
 
 -- Who did what to an application, and when (submit / withdraw / approve / reject / deemed).
 CREATE TABLE IF NOT EXISTS audit_log (

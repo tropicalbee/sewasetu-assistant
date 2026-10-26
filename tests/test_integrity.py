@@ -1,4 +1,5 @@
 """One person, one live application; unique numbers; form-choice validation."""
+import re
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -117,5 +118,32 @@ def test_application_number_allocation_fails_closed(portal_db, monkeypatch):
     monkeypatch.setattr(applications.random, "randint", lambda a, b: 111111)
     with pytest.raises(RuntimeError):
         applications.new_application_no(cursor)
+    connection.rollback()
+    connection.close()
+
+
+def test_application_number_unique_index_in_schema_and_migration():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "database"
+    statement = "CREATE UNIQUE INDEX IF NOT EXISTS uq_app_application_no ON applications(application_no);"
+    migration = (root / "migrations" / "006_application_no_unique.sql").read_text(encoding="utf-8")
+    assert statement in (root / "schema.sql").read_text(encoding="utf-8")
+    assert statement in migration
+    # Additive only: the migration must not change or remove data.
+    assert not re.search(r"\b(UPDATE|DELETE|INSERT|DROP|ALTER|TRUNCATE)\b", migration, re.I)
+
+
+def test_database_rejects_duplicate_application_number(portal_db):
+    import sqlite3
+    from pathlib import Path
+    migration = Path(__file__).resolve().parents[1] / "database" / "migrations" / "006_application_no_unique.sql"
+    with sqlite3.connect(portal_db.path) as raw:
+        # Idempotent: re-applying over schema.sql (which already has the index) is harmless.
+        raw.executescript(migration.read_text(encoding="utf-8") * 2)
+    connection = portal_db()
+    cursor = connection.cursor()
+    cursor.execute("INSERT INTO applications (application_no) VALUES (%s)", ("SSP26999999",))
+    with pytest.raises(sqlite3.IntegrityError):
+        cursor.execute("INSERT INTO applications (application_no) VALUES (%s)", ("SSP26999999",))
     connection.rollback()
     connection.close()

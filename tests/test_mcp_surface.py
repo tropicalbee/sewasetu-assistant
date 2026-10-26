@@ -144,6 +144,9 @@ def test_officer_lookup_by_number_and_ambiguity(as_officer, monkeypatch):
     monkeypatch.setattr(common, "enabled_blocks", lambda: ("Sonari", "Rajapara"))
     single = _insert("SSP26000011")
     assert officer.officer_get_application(application_no="ssp26000011")["application"]["application_id"] == single
+    # Duplicates exist only in a database that has not yet applied migration 006.
+    with common.transaction() as (_, cur):
+        cur.execute("DROP INDEX uq_app_application_no")
     first, second = _insert("SSP26000012"), _insert("SSP26000012")
     ambiguous = officer.officer_get_application(application_no="SSP26000012")
     assert ambiguous["error"]["code"] == "ambiguous"
