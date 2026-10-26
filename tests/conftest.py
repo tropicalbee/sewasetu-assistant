@@ -23,6 +23,27 @@ def pytest_configure(config):
         (ROOT / "local-data").mkdir(exist_ok=True)
         config.option.basetemp = str(ROOT / "local-data" / ("pytest-" + str(os.getpid()) + "-" + __import__("uuid").uuid4().hex[:8]))
 
+def pytest_addoption(parser):
+    parser.addoption("--publish-evaluation-report", action="store_true", default=False,
+                     help="Publish the scripted persona report (used only by `python -m evaluations`).")
+
+
+@pytest.fixture(autouse=True, scope="session")
+def committed_report_untouched(pytestconfig):
+    """Only `python -m evaluations` publishes the report; tests write under tmp_path."""
+    if pytestconfig.getoption("publish_evaluation_report"):
+        yield
+        return
+    report = ROOT / "evaluations" / "reports" / "latest.json"
+
+    def snapshot():
+        return report.read_bytes() if report.exists() else None
+
+    before = snapshot()
+    yield
+    assert snapshot() == before, "A test rewrote evaluations/reports/latest.json; write under tmp_path instead."
+
+
 sqlite3.register_adapter(datetime, lambda d: d.isoformat(" "))
 sqlite3.register_adapter(date, lambda d: d.isoformat())
 sqlite3.register_converter("TIMESTAMP", lambda b: datetime.fromisoformat(b.decode()))

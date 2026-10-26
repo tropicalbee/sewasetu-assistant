@@ -22,7 +22,7 @@ def environment(portal_db, token_for, proof_for):
 
 
 @pytest.mark.asyncio
-async def test_persona_scenarios_over_real_streamable_http(environment, monkeypatch):
+async def test_persona_scenarios_over_real_streamable_http(environment, monkeypatch, tmp_path, pytestconfig):
     from sevasetu import asgi
     from sevasetu import portal
     # The handout closes on 31 October; deterministic synthetic tests use a
@@ -35,6 +35,10 @@ async def test_persona_scenarios_over_real_streamable_http(environment, monkeypa
     application = asgi.create_application()
     async with application.router.lifespan_context(application):
         report = await run_scenarios(environment, transport=httpx.ASGITransport(app=application))
+    # Only `python -m evaluations` publishes evaluations/reports/latest.json; other
+    # runs still pass the report through publication checks, into tmp_path.
+    if not pytestconfig.getoption("publish_evaluation_report"):
+        monkeypatch.setattr(reporting, "REPORT_PATH", tmp_path / "latest.json")
     # Store failed results too: a failed run must never retain a previous pass rate.
     reporting.write_report(report)
     failures = {s["persona"]["id"]: [c for c in s["checks"] if not c["passed"]]
