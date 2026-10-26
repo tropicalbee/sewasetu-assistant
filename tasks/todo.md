@@ -1,0 +1,487 @@
+# Task list
+
+Plan, schedule and rationale: [plan.md](plan.md). Requirements referenced as
+FR-/BR-/TR-/D- identifiers are defined in [docs/spec/](../docs/spec/).
+
+Standard checks for every code task (run from the repository root):
+
+- Tests: `.\.venv\Scripts\python.exe -m pytest -q --tb=short`
+- Compile: `.\.venv\Scripts\python.exe -m compileall -q src services evaluations tests`
+- Scripted scenarios (MCP changes): `.\.venv\Scripts\python.exe -m evaluations`
+
+**Human-run** marks steps the owner executes (Docker, VM, model spend, Git). The
+agent supplies exact commands and reviews the output. Approval covers only the
+named command.
+
+---
+
+## Phase 1: Correctness gaps
+
+## T1: Assistant submission sends the "application received" SMS
+
+**Description:** The web channel sends "Sewa Setu: application SSP... received..."
+after submission; `citizen_submit_application` sends nothing but tells the
+assistant "An SMS confirms it." Send the same text after the transaction commits,
+through the shared `portal.send_sms` (FR-C7, TR-C1, D5).
+
+**Acceptance criteria:**
+- [ ] A successful assistant submission sends exactly one SMS with the web channel's text to the signed-in mobile, after commit
+- [ ] A refused submission sends no SMS
+- [ ] An SMS gateway failure does not fail the submission (logged, as on the web)
+
+**Verification:**
+- [ ] New tests in `tests/test_citizen.py` (sent once; not sent on refusal; gateway failure tolerated); full suite passes
+
+**Dependencies:** None
+**Files:** `src/sevasetu/mcp/citizen.py`, `tests/test_citizen.py`
+**Scope:** XS
+
+## T2: Pension amount read from policy by assistant and portal
+
+**Description:** Rs 250 is hard-coded in `citizen_scheme_info` and in `about.html`.
+Add `monthly_amount_rupees = 250` to `policy.ini`, load it into `PensionPolicy`,
+and use it in both places (FR-C2, TR-C2, D12).
+
+**Acceptance criteria:**
+- [ ] `policy.ini` holds the amount; `citizen_scheme_info` and `/about` show the loaded value
+- [ ] No other literal `250` remains for the pension amount in `src/`
+
+**Verification:**
+- [ ] Test that both outputs follow a changed policy value; full suite passes
+
+**Dependencies:** None
+**Files:** `src/sevasetu/domain/policy.ini`, `src/sevasetu/domain/pension.py`, `src/sevasetu/mcp/citizen.py`, `src/sevasetu/web/templates/about.html`, `tests/test_shared.py`
+**Scope:** S
+
+## T3: Signing-key creation serialised
+
+**Description:** `signing_key()` can leave two processes caching different keys
+when both start with an empty `oauth_keys` table, because `created_at` is set
+before commit. Take a transaction-scoped advisory lock, re-check, insert, commit,
+then read the oldest row (D9).
+
+**Acceptance criteria:**
+- [ ] Concurrent first calls produce one row and the same `kid` in every caller
+- [ ] Existing-key path unchanged (no lock taken when a key exists)
+
+**Verification:**
+- [ ] Regression test with concurrent callers on the SQLite fixture (lock call asserted); an extra gate in `tests/integration/postgres.py` for real concurrency (run in T11)
+
+**Dependencies:** None
+**Files:** `src/sevasetu/auth/oauth.py`, `tests/test_shared.py`, `tests/integration/postgres.py`
+**Scope:** S
+
+## T4: Migration 006, unique application number
+
+**Description:** Add `database/migrations/006_application_no_unique.sql` and the
+same index to `database/schema.sql` (D10). The seed has no duplicates
+([schema.md](../docs/spec/schema.md) §6).
+
+**Acceptance criteria:**
+- [ ] Migration is idempotent (`IF NOT EXISTS`) and changes no data
+- [ ] `schema.sql` and the migration define the same index name
+
+**Verification:**
+- [ ] Test asserting the index statement exists in both files; full suite passes. Applied on PostgreSQL in T11
+
+**Dependencies:** None
+**Files:** `database/migrations/006_application_no_unique.sql` (new), `database/schema.sql`, `tests/test_integrity.py`
+**Scope:** XS
+
+## T5: Test suite no longer rewrites the committed evaluation report
+
+**Description:** Running the default test suite rewrites
+`evaluations/reports/latest.json` (observed 26 Oct: the timestamp changed). Tests
+must write to a temporary path; only `python -m evaluations` publishes.
+
+**Acceptance criteria:**
+- [ ] `git status` shows no change to `evaluations/reports/latest.json` after a full test run
+- [ ] `python -m evaluations` still writes the report
+
+**Verification:**
+- [ ] Full suite run followed by `git status --short` (read-only)
+
+**Dependencies:** None
+**Files:** `tests/test_evals.py`, `evaluations/runner.py` (only if the path is hard-coded there)
+**Scope:** XS
+
+### Checkpoint 1
+- [ ] Full suite and scripted scenarios pass; compile check clean
+- [ ] Owner reviews the diff
+
+---
+
+## Phase 2: Testers can complete the citizen path
+
+## T6: Simulated SMS panel on the web apply OTP page
+
+**Description:** Implement D1 for `/verify`: when `SMS_SIMULATED=true`, fetch
+messages for the session's pending mobile from the internal gateway
+(`/api/messages?to=`), keep the last 10 minutes, and render the panel
+([ui_spec.md](../docs/spec/ui_spec.md) §5.1). No panel for mobiles holding an
+application submitted before `SMS_SIMULATED_IMPORTED_BEFORE`. Startup fails if
+`SMS_SIMULATED=true` without that setting.
+
+**Acceptance criteria:**
+- [ ] Panel shows only the session mobile's messages; nothing when the flag is off
+- [ ] No panel for an imported number; message says the code goes by SMS only
+- [ ] Another browser session cannot see the messages (no session, different mobile)
+- [ ] Gateway unavailable: OTP page still works; panel says messages are unavailable
+
+**Verification:**
+- [ ] New `tests/test_simulated_sms.py` covering each criterion with a stub gateway; full suite passes
+
+**Dependencies:** None
+**Files:** `src/sevasetu/config.py`, `src/sevasetu/auth/simulated_sms.py` (new), `src/sevasetu/web/citizen.py`, `src/sevasetu/web/templates/_simulated_sms.html` (new) and `verify.html`, `tests/test_simulated_sms.py` (new)
+**Scope:** M
+
+## T7: Panel on OAuth and status OTP pages, test-deployment banner
+
+**Description:** Reuse T6's component on `/oauth/login` (citizen OTP step, keyed
+to the OAuth request's pending mobile) and `/status/verify`. Add the banner to
+`base.html` in simulated mode ([ui_spec.md](../docs/spec/ui_spec.md) §5.4).
+
+**Acceptance criteria:**
+- [ ] A tester completes assistant sign-in using only the panel
+- [ ] The panel is bound to the OAuth request in this browser's session, never to a URL parameter
+- [ ] Banner appears on every page only in simulated mode
+
+**Verification:**
+- [ ] Tests: OAuth login renders the right messages; other request IDs rejected; banner on/off; full suite passes
+
+**Dependencies:** T6
+**Files:** `src/sevasetu/auth/oauth.py`, `src/sevasetu/web/citizen.py`, `src/sevasetu/web/templates/oauth_login.html`, `src/sevasetu/web/templates/base.html`, `src/sevasetu/web/static/css/portal.css`, `tests/test_simulated_sms.py`
+**Scope:** M
+
+## T8: Direct proof upload through the ticket link
+
+**Description:** Implement D4: `POST /agent-upload/<ticket>` accepts a multipart
+upload without a browser session; the ticket is the credential. Exempt only this
+path from CSRF. Browser responses unchanged; non-browser responses are short plain
+text with the same messages. Update the upload page states
+([ui_spec.md](../docs/spec/ui_spec.md) §5.2) and the tool's instructions (TR-C3).
+
+**Acceptance criteria:**
+- [ ] `curl -F document=@proof.png <upload_url>` attaches the proof; preview then succeeds
+- [ ] Ticket single use, 10-minute expiry, size and content checks unchanged
+- [ ] CSRF still enforced on every other POST route
+
+**Verification:**
+- [ ] Tests: sessionless upload succeeds; reuse refused; expired refused; bad file refused; CSRF on another route still enforced; full suite passes
+
+**Dependencies:** None (no file shared with T6 or T7)
+**Files:** `src/sevasetu/web/security.py`, `src/sevasetu/web/documents.py`, `src/sevasetu/documents.py`, `src/sevasetu/web/templates/agent_upload.html`, `tests/test_agent_upload.py` (new)
+**Scope:** M
+
+### Checkpoint 2
+- [ ] Scripted end-to-end test: OAuth sign-in via the panel, sessionless proof upload, submission, SMS present
+- [ ] Full suite and scripted scenarios pass
+- [ ] Owner review
+
+---
+
+## Phase 3: Officer help
+
+## T9: Rule checks in `officer_get_application`
+
+**Description:** Add `checks[]` (TR-O1): age at submission 60+, proof attached,
+other live application for the same bank account and DOB, other live application
+for the same mobile, within the decision window. One shared function used by the
+tool and (T10) the admin page. Read-only (D6).
+
+**Acceptance criteria:**
+- [ ] Each check has `name`, `passed`, plain `label`; values correct for fixtures covering pass and fail of every check
+- [ ] No masked field is unmasked by a label (other applications shown by application number only)
+
+**Verification:**
+- [ ] Tests in `tests/test_officer.py`; MCP output schema test still passes; full suite passes
+
+**Dependencies:** None
+**Files:** `src/sevasetu/portal.py`, `src/sevasetu/mcp/officer.py`, `tests/test_officer.py`
+**Scope:** S
+
+## T10: Rule checks and deemed-approval notice on the admin case page
+
+**Description:** Render the same checks on `/admin/application/<id>`; show the
+decide-by date; past the cutoff, show the deemed-approval notice instead of the
+decision form (FR-P4).
+
+**Acceptance criteria:**
+- [ ] Same check results as the officer tool for the same case
+- [ ] No decision form past the cutoff; server-side refusal unchanged
+- [ ] Text plus symbol; readable at 320 px
+
+**Verification:**
+- [ ] Template tests; full suite passes; manual 320 px check with browser approval
+
+**Dependencies:** T9
+**Files:** `src/sevasetu/web/admin.py`, `src/sevasetu/web/templates/admin_view.html`, `src/sevasetu/web/static/css/portal.css`, `tests/test_officers.py`
+**Scope:** S
+
+---
+
+## Phase 4: Runtime verification (Lane B)
+
+## T11: PostgreSQL: fresh init with seed, upgrade path, gates
+
+**Description:** Prove the system of record on PostgreSQL 15. Three runs, each on
+its own new volume or database so nothing existing is touched.
+
+**Acceptance criteria:**
+- [ ] Fresh: `schema.sql` + seed load; counts match [schema.md](../docs/spec/schema.md) §6; migration 006 applies
+- [ ] Upgrade: handout `app/schema.sql` + seed, then 001 to 006 in order, without error
+- [ ] Gates: `tests/integration/postgres.py` passes on an empty `sewasetu_eval_*` database, including the T3 gate
+
+**Verification:**
+- [ ] **Human-run** commands supplied at task start (Compose project name `sewasetu-verify`, new volumes, no `down -v`); outputs recorded in STATUS.md
+
+**Dependencies:** T3, T4; Docker approval
+**Files:** `docs/STATUS.md`; schema fixes only if a run fails
+**Scope:** S (agent)
+
+## T12: Local Compose stack with smoke script
+
+**Description:** Start the full stack with fresh volumes and `SMS_SIMULATED=true`,
+then run a new stdlib-only smoke script: `/healthz`, OAuth metadata, both
+protected-resource documents, 401 with `WWW-Authenticate` on both MCP endpoints,
+`/eval-dashboard` 200, scheduler start-up run logged, a proof upload works under
+the non-root user.
+
+**Acceptance criteria:**
+- [ ] All services healthy; smoke script passes against `http://localhost:8000`
+- [ ] Scheduler log shows the start-up run (700 seed PENDING become DEEMED_APPROVED)
+
+**Verification:**
+- [ ] **Human-run** `docker compose ... up -d --build`, `ps`, `logs`; smoke script output recorded
+
+**Dependencies:** T11, Checkpoint 2
+**Files:** `infrastructure/smoke.py` (new), `infrastructure/compose.yaml` (environment entries only), `docs/STATUS.md`
+**Scope:** S
+
+## T13: Director's scenario with a real MCP client, locally
+
+**Description:** Claude Code with a small model connects to `/mcp/citizen`, signs
+in through the browser using the panel, applies for P1 (widow, 70, Sonari), uploads
+proof; then connects to `/mcp/officer` as the tester officer and approves with a
+reason (F2, F8).
+
+**Acceptance criteria:**
+- [ ] Application PENDING then APPROVED, `decided_by` the officer, reason in audit, SMS sent; visible on the status and admin pages
+- [ ] Citizen token refused on `/mcp/officer` from the same client
+- [ ] Tool calls and turns per step recorded; friction points listed
+
+**Verification:**
+- [ ] **Human-run** client session (browser sign-in by the owner); SQL checks; STATUS.md updated
+
+**Dependencies:** T12
+**Files:** `docs/STATUS.md`; server fixes get their own task
+**Scope:** S (agent)
+
+### Checkpoint 3
+- [ ] PostgreSQL gates pass; stack healthy; Director's scenario passes locally
+- [ ] Owner approves model spend before Phase 5
+
+---
+
+## Phase 5: Model evaluations and dashboard
+
+## T14: Harness with real OAuth sign-in and one persona
+
+**Description:** Build `evaluations/model/` per [trd.md](../docs/spec/trd.md) §9.2:
+HTTP sign-in helper, Claude Code assistant and persona-simulator invocation,
+sessionless proof upload, database checks, report v2 writer and validator
+([schema.md](../docs/spec/schema.md) §8.2). Run P1 once to measure cost and turns.
+
+**Acceptance criteria:**
+- [ ] One command runs P1 end to end against the local stack and writes a valid v2 report
+- [ ] Refuses non-loopback targets and unmarked databases
+- [ ] Validator rejects tokens, tickets, OTP texts, document paths and non-synthetic mobiles
+
+**Verification:**
+- [ ] Offline tests (sign-in helper with mocked HTTP; validator accept and reject cases); full suite passes
+- [ ] **Human-approved** live run; cost and turns reported to the owner
+
+**Dependencies:** Checkpoint 3
+**Files:** `evaluations/model/signin.py`, `evaluations/model/runner.py`, `evaluations/model/__main__.py` (new), `src/sevasetu/evaluation/report.py`, `tests/test_model_eval.py` (new)
+**Scope:** M
+
+## T15: Persona suite P1-P10, O1-O3
+
+**Description:** Write persona cards with facts, opening lines and fixtures
+([trd.md](../docs/spec/trd.md) §9.3, [schema.md](../docs/spec/schema.md) §8.1),
+and their database and transcript checks.
+
+**Acceptance criteria:**
+- [ ] Every persona has name, age, village, block, manner, goal and required end state
+- [ ] Fixtures create only synthetic rows in the eval database
+- [ ] Each persona's checks are deterministic SQL or transcript assertions
+
+**Verification:**
+- [ ] Persona schema test; fixture tests; full suite passes
+
+**Dependencies:** T14
+**Files:** `src/sevasetu/evaluation/personas.json`, `evaluations/model/checks.py` (new), `evaluations/model/fixtures.py` (new), `tests/test_model_eval.py`
+**Scope:** M
+
+## T16: `/eval-dashboard` v2
+
+**Description:** Render both reports as specified in
+[ui_spec.md](../docs/spec/ui_spec.md) §6, including findings and method.
+
+**Acceptance criteria:**
+- [ ] Shows model and scripted suites with separate pass rates; per-run conversations and checks
+- [ ] Missing or invalid report shown as not run; nothing from an invalid file appears
+- [ ] Usable at 320 px; pass/fail in text
+
+**Verification:**
+- [ ] Rendering tests (valid, missing, tampered); full suite passes; manual check with browser approval
+
+**Dependencies:** T14 (report shape)
+**Files:** `src/sevasetu/web/evaluations.py`, `src/sevasetu/web/templates/eval_dashboard.html`, `src/sevasetu/web/static/css/portal.css`, `tests/test_evals.py`
+**Scope:** M
+
+## T17: Run, fix, re-run, record
+
+**Description:** Run every persona three times. Classify each failure (product
+bug, usability, correct refusal, evaluation bug). Fix product and usability
+problems without weakening rules, then re-run. Record findings and before/after
+pass rates in the report and STATUS.md.
+
+**Acceptance criteria:**
+- [ ] Both the first and final reports kept; numbers quoted exactly
+- [ ] Each fix has a deterministic regression test
+- [ ] Citizen-suite pass rate reported against the 80% target, met or not
+
+**Verification:**
+- [ ] **Human-approved** suite runs; full suite passes after fixes
+
+**Dependencies:** T15, T16
+**Files:** `src/sevasetu/mcp/citizen.py`, `src/sevasetu/mcp/officer.py`, `evaluations/reports/`, `docs/STATUS.md`
+**Scope:** M
+
+### Checkpoint 4
+- [ ] Reports valid and shown; findings truthful; full suite passes; owner review
+
+---
+
+## Phase 6: Production hardening and deployment
+
+## T18: Daily housekeeping
+
+**Description:** Implement D11 retention ([trd.md](../docs/spec/trd.md) §5) as a
+function the scheduler calls after the deemed-approval run. Unsubmitted proof
+files are removed only when no application references the same path and the path
+resolves inside `UPLOAD_DIR`.
+
+**Acceptance criteria:**
+- [ ] Expired OTPs, OAuth requests and codes, old refresh rows, old counters and expired document rows removed per the retention table
+- [ ] A proof file referenced by an application is never removed; paths outside `UPLOAD_DIR` never touched
+- [ ] Audit log and applications untouched
+
+**Verification:**
+- [ ] Tests for each retention rule and both file guards; full suite passes
+
+**Dependencies:** None
+**Files:** `src/sevasetu/jobs/housekeeping.py` (new), `src/sevasetu/jobs/deemed_approval.py`, `tests/test_jobs.py`
+**Scope:** M
+
+## T19: Deployment files and runbook
+
+**Description:** Caddy override for Compose (TLS, HSTS, redirect, access log with
+`/agent-upload/` paths redacted, app port no longer published), `.env.example`,
+host backup script, and `docs/DEPLOYMENT.md`: provisioning, firewall, secrets,
+first start, migration 006, tester officer creation, backups and restore drill,
+updates, rollback, reboot check (D8, NFR-1, NFR-4).
+
+**Acceptance criteria:**
+- [ ] Only 80 and 443 published; database and gateway internal
+- [ ] `.env.example` lists every required variable with no values
+- [ ] Runbook commands match the Compose files exactly
+
+**Verification:**
+- [ ] **Human-run** `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config`; review against the TRD
+
+**Dependencies:** None (start early)
+**Files:** `infrastructure/compose.https.yaml`, `infrastructure/Caddyfile`, `infrastructure/.env.example`, `infrastructure/backup.sh`, `docs/DEPLOYMENT.md` (all new)
+**Scope:** M
+
+## T20: Locked Linux requirements for the image
+
+**Description:** Produce `requirements/lock-linux.txt` with hashes inside a
+throwaway Python 3.11 container and install from it in the Dockerfile (D14).
+
+**Acceptance criteria:**
+- [ ] Image installs only from the lock file; two builds give identical `pip freeze`
+
+**Verification:**
+- [ ] **Human-run** build twice and compare; full suite still passes locally
+
+**Dependencies:** Docker approval
+**Files:** `requirements/lock-linux.txt` (new), `infrastructure/docker/portal.Dockerfile`
+**Scope:** S
+
+## T21: VM deployment and public verification
+
+**Description:** Owner deploys with the runbook. Then: smoke script against the
+public URL, tester officer created, reports published, Director's scenario
+repeated on the public URL with a real client, reboot check, first backup and
+restore drill.
+
+**Acceptance criteria:**
+- [ ] [prd.md](../docs/spec/prd.md) §8 release criteria hold
+- [ ] HTTPS valid; both MCP endpoints and the dashboard reachable from outside
+- [ ] Restore drill row counts match
+
+**Verification:**
+- [ ] **Human-run**; outputs recorded in STATUS.md
+
+**Dependencies:** T19, T20, Checkpoint 4
+**Files:** `docs/STATUS.md`
+**Scope:** S (agent)
+
+### Checkpoint 5
+- [ ] Release criteria met on the deployment; owner review
+
+---
+
+## Phase 7: Submission
+
+## T22: Documentation truth pass
+
+**Description:** Make the docs match reality: STATUS (only checks that ran),
+ARCHITECTURE (as built), README (configuration incl. new variables), DECISIONS
+(append accepted D1 to D14), `docs/TASKS.md` replaced by a pointer to this plan
+(D13).
+
+**Acceptance criteria:**
+- [ ] Every claim in STATUS cites a command and date
+- [ ] No document lists tasks except this plan
+
+**Verification:**
+- [ ] Cross-check against STATUS evidence
+
+**Dependencies:** T21
+**Files:** `docs/STATUS.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/TASKS.md`, `README.md`
+**Scope:** S
+
+## T23: Submission pack
+
+**Description:** One-page design note (three decisions that mattered, one to
+change), Loom outline (3 minutes: achievement, two-MCP design, personas and evals,
+lessons), tester guide (connecting a client, OTP panel, officer login delivered in
+the form only), and submission checklist per `BR§6`.
+
+**Acceptance criteria:**
+- [ ] Design note fits one page and matches the code
+- [ ] Checklist covers every `BR§6` item with value or owner
+- [ ] No credentials in any file
+
+**Verification:**
+- [ ] Owner read-through
+
+**Dependencies:** T22
+**Files:** `docs/DESIGN-NOTE.md`, `docs/SUBMISSION.md` (new)
+**Scope:** S
+
+### Checkpoint 6
+- [ ] Owner submits
