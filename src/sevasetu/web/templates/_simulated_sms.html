@@ -1,0 +1,26 @@
+{% if sms_panel %}
+{% if sms_panel.imported %}
+<p class="note">For this number, the code is sent by SMS only.</p>
+{% else %}
+<section class="sms-panel" aria-labelledby="sms-panel-heading">
+  <h3 id="sms-panel-heading">Simulated SMS (test deployment)</h3>
+  <p>Real SMS is not sent on this test site. Messages to the number you entered appear here.</p>
+  <p class="note">Messages to {{ sms_panel.masked_mobile }} in the last 10 minutes, newest first.</p>
+  {% if not sms_panel.available %}
+  <p>Simulated messages are unavailable right now. Try again in a moment.</p>
+  {% else %}
+    {% if sms_panel.messages %}
+  <ul class="sms-list">
+    {% for m in sms_panel.messages %}<li><span class="sms-time">{{ m.time }}</span> {{ m.text }}</li>{% endfor %}
+  </ul>
+    {% endif %}
+    {% if sms_panel.in_transit %}
+  <p>Message on its way. Refresh in a few seconds.</p>
+    {% elif not sms_panel.messages %}
+  <p>No messages in the last 10 minutes. Request a new OTP.</p>
+    {% endif %}
+  {% endif %}
+  <p><a href="{{ request.full_path.rstrip('?') }}">Refresh messages</a></p>
+</section>
+{% endif %}
+{% endif %}

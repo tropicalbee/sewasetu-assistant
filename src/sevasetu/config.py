@@ -2,9 +2,11 @@
 import os
 import secrets
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
+SIMULATOR_HOSTS = ("smsgw", "localhost", "127.0.0.1", "::1")
 
 @dataclass(frozen=True)
 class Settings:
@@ -15,6 +17,9 @@ class Settings:
     sms_gateway_url: str = "http://localhost:8025"
     upload_dir: str = "local-data/uploads"
     otp_validity_seconds: int = 300
+    # Test deployments only: show testers their own OTP messages (decision D1).
+    sms_simulated: bool = False
+    sms_simulated_imported_before: datetime | None = None
 
     @property
     def secure_cookie(self) -> bool:
@@ -42,8 +47,32 @@ class Settings:
         key = os.getenv("SECRET_KEY", "")
         if urlparse(base).scheme == "https" and len(key) < 32:
             raise ValueError("Set SECRET_KEY to a private value of at least 32 characters for HTTPS")
+        simulated, imported_before = _simulated_sms_settings()
+        if simulated and urlparse(gateway).hostname not in SIMULATOR_HOSTS:
+            # The panel shows the gateway's inbox; never a real provider's.
+            raise ValueError("SMS_SIMULATED=true requires SMS_GATEWAY_URL to be the internal simulator (smsgw or localhost)")
         return cls(public_base_url=base, secret_key=key or secrets.token_hex(32),
                    admin_username=admin_username,
                    admin_password=os.getenv("ADMIN_PASSWORD", ""),
                    sms_gateway_url=gateway,
-                   upload_dir=str(Path(os.getenv("UPLOAD_DIR", "local-data/uploads")).resolve()))
+                   upload_dir=str(Path(os.getenv("UPLOAD_DIR", "local-data/uploads")).resolve()),
+                   sms_simulated=simulated, sms_simulated_imported_before=imported_before)
+
+
+def _simulated_sms_settings() -> tuple[bool, datetime | None]:
+    flag = os.getenv("SMS_SIMULATED", "false").strip().lower()
+    if flag not in ("true", "false", ""):
+        raise ValueError("SMS_SIMULATED must be true or false")
+    raw = os.getenv("SMS_SIMULATED_IMPORTED_BEFORE", "").strip()
+    imported_before = None
+    if raw:
+        try:
+            imported_before = datetime.fromisoformat(raw)
+        except ValueError:
+            imported_before = None
+        if imported_before is None or imported_before.tzinfo is not None:
+            raise ValueError("SMS_SIMULATED_IMPORTED_BEFORE must be an IST date and time such as 2026-10-01 00:00")
+    if flag == "true" and imported_before is None:
+        # Without the cutoff, imported citizens' numbers could be signed in through the panel.
+        raise ValueError("SMS_SIMULATED=true requires SMS_SIMULATED_IMPORTED_BEFORE")
+    return flag == "true", imported_before

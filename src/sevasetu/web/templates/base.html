@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
 </head>
 <body>
+{% if sms_simulated %}<div class="test-banner" role="note">Test deployment. SMS messages are simulated; use made-up details.</div>{% endif %}
 <div class="header">
   <h1>Sewa Setu &mdash; Old Age Pension Portal</h1>
   <div class="sub">Department of Social Welfare &middot; Government of Purvanchal</div>

@@ -1,14 +1,18 @@
 {% extends "base.html" %}
 {% block content %}
+{% if error %}<div class="flash" role="alert" tabindex="-1" autofocus>{{ error }}</div>{% endif %}
 <h2>Attach age proof for your assistant</h2>
-{% if uploaded %}
-<p>Your document is attached. Return to your assistant to review the application.</p>
+{% if state == 'done' %}
+<p>Your document is attached. Go back to your assistant to check and submit your application.</p>
+{% elif state == 'expired' %}
+<p>This link has expired. Ask your assistant for a new one.</p>
 {% else %}
-<p>Choose your age proof (JPG, PNG or PDF, up to 5 MB). This link expires after ten minutes.</p>
+<p>Accepted documents: birth certificate, school leaving certificate or Voter ID.</p>
+<p>JPG, PNG or PDF, up to 5 MB.{% if minutes_left %} This link works for {{ minutes_left }} more minute{{ 's' if minutes_left != 1 }}, once.{% endif %}</p>
 <form method="post" enctype="multipart/form-data">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<label>Age proof <input type="file" name="document" accept=".jpg,.jpeg,.png,.pdf" required></label>
-<button type="submit">Attach document</button>
+  <label for="document">Age proof</label>
+  <input type="file" id="document" name="document" accept=".jpg,.jpeg,.png,.pdf" required>
+  <p><button class="btn" type="submit">Attach document</button></p>
 </form>
 {% endif %}
 {% endblock %}

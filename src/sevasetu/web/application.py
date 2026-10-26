@@ -18,6 +18,9 @@ def create_app() -> Flask:
     from . import public, citizen, admin, documents, security
     for module in (public, citizen, admin, documents, security):
         module.register_routes(app)
+    from sevasetu.auth import simulated_sms
+    # The test-deployment banner appears on every page in simulated mode.
+    app.context_processor(simulated_sms.template_context)
     from sevasetu.auth.oauth import oauth
     from .evaluations import eval_dashboard
     app.register_blueprint(oauth)

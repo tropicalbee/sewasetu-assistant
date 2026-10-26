@@ -5,8 +5,9 @@
 <p class="note">An OTP has been sent to {{ mobile }}.</p>
 <form method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label>OTP</label>
-  <input type="text" name="otp" maxlength="6" style="max-width:160px">
+  <label for="otp">OTP</label>
+  <input type="text" id="otp" name="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" style="max-width:160px">
   <p><button class="btn" type="submit">Verify</button></p>
 </form>
+{% include "_simulated_sms.html" %}
 {% endblock %}

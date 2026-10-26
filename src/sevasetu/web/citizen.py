@@ -49,10 +49,13 @@ def verify():
         code = request.form.get('otp', '').strip()
         from sevasetu.auth.otp import consume_otp
         if consume_otp(mobile, code, session.get('apply_challenge_id')):
+            # The OTP step is over; on a kiosk the next person must not see this number's messages.
+            session.pop('apply_mobile', None)
+            session.pop('apply_challenge_id', None)
             session['verified_mobile'] = mobile
             return redirect(url_for('form_step', step=1))
         flash('Invalid, expired or used OTP. After five attempts, request a new OTP.')
-    return render_template('verify.html', mobile=mobile)
+    return render_template('verify.html', mobile=mobile, sms_panel=simulated_sms.panel_for(mobile))
 
 def form_step(step):
     if not session.get('verified_mobile'):
@@ -205,7 +208,7 @@ def status_verify():
             flash('No application found for this mobile number.')
             return redirect(url_for('status_login'))
         flash('Invalid, expired or used OTP. After five attempts, request a new OTP.')
-    return render_template('verify.html', mobile=mobile)
+    return render_template('verify.html', mobile=mobile, sms_panel=simulated_sms.panel_for(mobile))
 
 def view_application(app_id):
     if not citizen_session_verified():
@@ -310,6 +313,7 @@ def register_routes(app):
     app.add_url_rule('/status/reset', endpoint='reset_password', view_func=reset_password, methods=['GET', 'POST'])
 
 
+from sevasetu.auth import simulated_sms
 from sevasetu.auth.browser import citizen_session_verified, current_officer
 from sevasetu.auth.limits import issue_limited_otp
 

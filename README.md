@@ -70,6 +70,8 @@ credentials in source or synthetic reports.
 | `DATABASE_URL` | PostgreSQL DSN, preferred when set |
 | `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | libpq-style alternatives; localhost, 5432, sewasetu, sewasetu, no embedded password |
 | `SMS_GATEWAY_URL` | Messaging gateway; `http://localhost:8025` |
+| `SMS_SIMULATED` | `true` shows each browser its own OTP messages from the simulated gateway on the OTP pages, plus a test-deployment banner; `false`. Keep `false` with a real SMS provider |
+| `SMS_SIMULATED_IMPORTED_BEFORE` | Required when `SMS_SIMULATED=true`: IST time such as `2026-10-01 00:00`; mobiles with an application submitted before it never get the panel |
 | `UPLOAD_DIR` | Private writable storage; `local-data/uploads` relative to launch directory |
 | `MCP_ENABLED_BLOCKS` | Assistant pilot; `Sonari,Rajapara` |
 | `OAUTH_CLIENT_METADATA_HOSTS` | Trusted HTTPS metadata host allowlist; disabled when unset |

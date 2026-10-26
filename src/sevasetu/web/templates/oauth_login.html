@@ -15,10 +15,11 @@ Sign in to continue. {% if role == 'citizen' %}<b>Enter the OTP only on this pag
   <form method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <p class="note">An OTP has been sent to {{ pending_mobile }}.</p>
-    <label>OTP</label>
-    <input type="text" name="otp" maxlength="6" style="max-width:160px">
+    <label for="otp">OTP</label>
+    <input type="text" id="otp" name="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" style="max-width:160px">
     <p><button class="btn" type="submit">Verify</button></p>
   </form>
+  {% include "_simulated_sms.html" %}
   {% endif %}
 {% else %}
   <form method="post">

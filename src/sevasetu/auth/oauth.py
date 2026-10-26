@@ -424,13 +424,17 @@ def login():
     role = req["role"]
     if request.method == "POST":
         if role == "citizen":
-            if request.form.get("otp"):
+            if "otp" in request.form:
                 mobile = req["pending_mobile"] or ""
                 code = request.form.get("otp", "").strip()
                 from sevasetu.auth.otp import consume_otp
-                if consume_otp(mobile, code, req["pending_challenge_id"]) and _bind_verified_citizen(rid, mobile, req["pending_challenge_id"]):
+                if not code:
+                    # Keep the pending challenge: older users often press Verify before typing.
+                    flash("Enter the 6-digit code from the SMS.")
+                elif consume_otp(mobile, code, req["pending_challenge_id"]) and _bind_verified_citizen(rid, mobile, req["pending_challenge_id"]):
                     return redirect(url_for("oauth.consent", rid=rid))
-                flash("Invalid, expired or used OTP. After five attempts, request a new OTP.")
+                else:
+                    flash("Invalid, expired or used OTP. After five attempts, request a new OTP.")
             else:
                 _update_request(rid, subject=None, pending_mobile=None, pending_challenge_id=None)
                 mobile = request.form.get("mobile", "").strip()
@@ -457,9 +461,11 @@ def login():
                 _update_request(rid, subject="officer:" + officer.username)
                 return redirect(url_for("oauth.consent", rid=rid))
             flash("Invalid credentials, or too many failed attempts. Try again in 15 minutes.")
+    # The panel follows this browser's own request row, never a URL parameter.
+    sms_panel = simulated_sms.panel_for(req["pending_mobile"]) if role == "citizen" else None
     return render_template("oauth_login.html", rid=rid, role=role,
                            client_name=req["params"]["client_name"],
-                           pending_mobile=req["pending_mobile"])
+                           pending_mobile=req["pending_mobile"], sms_panel=sms_panel)
 
 
 @oauth.route("/oauth/consent", methods=["GET", "POST"])
@@ -731,4 +737,5 @@ def admin_tokens():
                            grants=grants, subject=own_subject, department=officer.is_department)
 
 
+from sevasetu.auth import simulated_sms
 from sevasetu.auth.browser import citizen_session_verified, current_officer
