@@ -14,6 +14,8 @@ from sevasetu.mcp import citizen
 
 MOBILE = "9800000001"
 OTHER_MOBILE = "9800000002"
+# Captured at import, before fixtures replace it with a no-op.
+REAL_SEND_SMS = portal.send_sms
 
 
 @pytest.fixture(autouse=True)
@@ -302,3 +304,68 @@ def test_pagination_is_stable_and_rejects_invalid_bounds(data, proof_for, portal
     assert not last["has_more"] and last["next_offset"] is None
     for limit, offset in ((0, 0), (101, 0), (1, -1), (True, 0), (1, 1000001)):
         assert citizen.citizen_list_applications(limit, offset)["error"]["code"] == "invalid_input"
+
+
+@pytest.fixture
+def sent_sms(monkeypatch, portal_db):
+    sent = []
+
+    def record(mobile, text):
+        # A separate connection sees only committed rows.
+        committed = db_rows(portal_db, "SELECT count(*) FROM applications WHERE mobile = %s", (mobile,))[0][0]
+        sent.append({"to": mobile, "text": text, "committed_applications": committed})
+
+    monkeypatch.setattr(portal, "send_sms", record)
+    return sent
+
+
+def test_submission_sends_the_web_channels_received_sms_after_commit(data, proof_for, sent_sms):
+    result = submit(data, proof_for)
+    assert sent_sms == [{
+        "to": MOBILE,
+        "text": "Sewa Setu: application %s received. Track at the status portal with mobile no. "
+                "and password (DOB as DDMMYYYY)." % result["application_no"],
+        "committed_applications": 1,
+    }]
+    assert "An SMS confirms it." in result["next_steps"]
+
+
+def test_refused_submission_sends_no_sms(data, proof_for, sent_sms, monkeypatch):
+    document_id = proof_for(MOBILE)
+    assert citizen.citizen_submit_application(data, document_id)["error"]["code"] == "confirmation_required"
+    too_young = {**data, "dob": "14/10/1966"}
+    assert citizen.citizen_submit_application(too_young, document_id, True)["error"]["code"] == "validation_failed"
+    submit(data, proof_for)
+    sent_sms.clear()
+    repeat = citizen.citizen_submit_application(data, proof_for(MOBILE), True)
+    assert repeat["error"]["code"] == "active_application_exists"
+    other = SimpleNamespace(subject="citizen:" + OTHER_MOBILE, role="citizen", identity=OTHER_MOBILE)
+    monkeypatch.setattr(citizen, "current_principal", lambda role: other)
+    same_person = citizen.citizen_submit_application(data, proof_for(OTHER_MOBILE), True)
+    assert same_person["error"]["code"] == "duplicate_beneficiary"
+    assert sent_sms == []
+
+
+def test_unexpected_sms_error_after_commit_still_reports_success(data, proof_for, portal_db, monkeypatch, caplog):
+    def broken(*args, **kwargs):
+        raise RuntimeError("synthetic notifier fault")
+
+    monkeypatch.setattr(portal, "send_sms", broken)
+    result = submit(data, proof_for)
+    assert result["status"] == "PENDING"
+    assert db_rows(portal_db, "SELECT count(*) FROM applications")[0][0] == 1
+    assert "sms_delivery_failed" in caplog.text
+
+
+def test_sms_gateway_failure_does_not_fail_submission(data, proof_for, portal_db, monkeypatch, caplog):
+    import requests
+
+    def unreachable(*args, **kwargs):
+        raise requests.ConnectionError("synthetic gateway outage")
+
+    monkeypatch.setattr(portal, "send_sms", REAL_SEND_SMS)
+    monkeypatch.setattr(portal.requests, "post", unreachable)
+    result = submit(data, proof_for)
+    assert result["status"] == "PENDING"
+    assert db_rows(portal_db, "SELECT status FROM applications WHERE id = %s", (result["application_id"],)) == [("PENDING",)]
+    assert "sms_delivery_failed" in caplog.text

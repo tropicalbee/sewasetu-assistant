@@ -132,7 +132,7 @@ def handle_submission():
     session['logged_in'] = True
     session['portal_mobile'] = mobile
     session['mobile_verified'] = mobile
-    portal.send_sms(mobile, 'Sewa Setu: application %s received. Track at the status portal with mobile no. and password (DOB as DDMMYYYY).' % app_no)
+    portal.send_sms(mobile, portal.APPLICATION_RECEIVED_SMS % app_no)
     return render_template('confirmation.html', app_no=app_no, app_id=new_id)
 
 def generate_acknowledgment(cur, app_id):

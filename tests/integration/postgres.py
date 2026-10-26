@@ -329,3 +329,12 @@ def test_concurrent_refresh_replay_revokes_winning_descendant(runtime, monkeypat
     winning_refresh = successes[0][1]
     assert winning_refresh and winning_refresh != original_refresh
     assert refresh(winning_refresh)[0::2] == (400, "invalid_grant")
+
+
+def test_concurrent_first_signing_key_creation_agrees_on_one_key(runtime, monkeypatch):
+    if _query(runtime.database, "SELECT count(*) FROM oauth_keys")[0][0]:
+        pytest.fail("Signing-key gate needs an empty oauth_keys table; use a fresh scratch database.", pytrace=False)
+    monkeypatch.setattr(runtime.oauth, "_KEY_CACHE", {})
+    kids = _race(*[lambda: runtime.oauth.signing_key()[0]] * 4)
+    rows = _query(runtime.database, "SELECT kid FROM oauth_keys")
+    assert len(rows) == 1 and set(kids) == {rows[0][0]}

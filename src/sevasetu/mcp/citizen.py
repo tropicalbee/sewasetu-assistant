@@ -1,5 +1,6 @@
 """Citizen MCP tools using the portal's rules and authenticated identity."""
 
+import logging
 import re
 from typing import Any
 
@@ -173,7 +174,7 @@ def citizen_scheme_info() -> dict[str, Any]:
         "ok": True,
         "scheme": "Sewa Setu Old Age Pension",
         "minimum_age": portal.MIN_AGE,
-        "monthly_pension_rupees": 250,
+        "monthly_pension_rupees": portal.MONTHLY_PENSION_RUPEES,
         "decision_sla_days": portal.SLA_DAYS,
         "deemed_approval": "Pending applications stand approved after the statutory SLA.",
         "application_deadline": portal.SCHEME_DEADLINE.isoformat() + "+05:30",
@@ -288,6 +289,12 @@ def citizen_submit_application(data: ApplicationData, document_id: str, declarat
         if portal.active_beneficiary(cur, cleaned):
             raise ToolError("duplicate_beneficiary", portal.BENEFICIARY_EXISTS[0].upper() + portal.BENEFICIARY_EXISTS[1:] + ".")
         application_id, application_no = portal.create_application(cur, principal.identity, cleaned)
+    # After commit, as on the web form. The application exists now, so a
+    # notification fault is logged and never reported as a failed submission.
+    try:
+        portal.send_sms(principal.identity, portal.APPLICATION_RECEIVED_SMS % application_no)
+    except Exception:
+        logging.getLogger("sevasetu.notifications").error("sms_delivery_failed")
     return {
         "ok": True,
         "application_id": application_id,

@@ -16,6 +16,7 @@ UPLOAD_DIR = SETTINGS.upload_dir
 MIN_AGE = pension.DEFAULT_POLICY.min_age
 SLA_DAYS = pension.DEFAULT_POLICY.sla_days
 SCHEME_DEADLINE = pension.DEFAULT_POLICY.deadline
+MONTHLY_PENSION_RUPEES = pension.DEFAULT_POLICY.monthly_amount_rupees
 BLOCKS = pension.BLOCKS
 ACTIVE_STATUSES = pension.ACTIVE_STATUSES
 sanitize = pension.sanitize
@@ -28,12 +29,15 @@ active_application = applications.active_application
 active_beneficiary = applications.active_beneficiary
 BENEFICIARY_EXISTS = ("an active application already exists for this bank account and date of birth; "
                       "one person can hold only one pension application")
+# Sent by both application channels after the submission commits.
+APPLICATION_RECEIVED_SMS = ("Sewa Setu: application %s received. Track at the status portal "
+                            "with mobile no. and password (DOB as DDMMYYYY).")
 
 def get_db():
     return connection.connect()
 
 def validate_application(data, doc_path):
-    policy = pension.PensionPolicy(MIN_AGE, SLA_DAYS, SCHEME_DEADLINE, tuple(BLOCKS))
+    policy = pension.PensionPolicy(MIN_AGE, SLA_DAYS, SCHEME_DEADLINE, MONTHLY_PENSION_RUPEES, tuple(BLOCKS))
     return pension.validate_application(data, doc_path, policy=policy, clock=now_ist)
 
 def create_application(cur, mobile, cleaned):

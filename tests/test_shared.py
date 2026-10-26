@@ -400,3 +400,120 @@ def test_truncated_jpeg_cannot_be_age_proof(portal_db):
     for removed in (2, 10):
         with pytest.raises(common.ToolError):
             documents.save_proof(FileStorage(stream=io.BytesIO(buffer.getvalue()[:-removed]), filename="proof.jpg"))
+
+
+def test_pension_amount_is_read_from_policy_by_assistant_and_portal(portal_db, monkeypatch):
+    import configparser
+    from pathlib import Path
+    from sevasetu.domain import pension
+    from sevasetu.mcp import citizen
+    policy = configparser.ConfigParser()
+    policy.read(Path(pension.__file__).with_name("policy.ini"), encoding="utf-8")
+    configured = policy.getint("pension", "monthly_amount_rupees")
+    assert pension.DEFAULT_POLICY.monthly_amount_rupees == portal.MONTHLY_PENSION_RUPEES == configured
+
+    assert configured != 375
+    monkeypatch.setattr(portal, "MONTHLY_PENSION_RUPEES", 375)
+    monkeypatch.setattr(citizen, "current_principal", lambda role: None)
+    assert citizen.citizen_scheme_info()["monthly_pension_rupees"] == 375
+    client = web_app.test_client()
+    for path in ("/", "/about"):
+        page = client.get(path).get_data(as_text=True)
+        assert "Rs. 375" in page and "Rs. %d" % configured not in page, path
+
+
+def test_no_hard_coded_pension_amount_in_source():
+    from pathlib import Path
+    source = Path(__file__).resolve().parents[1] / "src"
+    amount = re.compile(r"(Rs\.?|₹|INR)\s*\d|pension_rupees\"?\s*[:=]\s*\d")
+    offenders = [str(path.relative_to(source)) for path in source.rglob("*")
+                 if path.suffix in (".py", ".html") and amount.search(path.read_text(encoding="utf-8"))]
+    assert offenders == []
+
+
+def _spied_database(portal_db, statements, after_empty_key_read=None):
+    """Record SQL sent by signing_key(); optionally act once after its first empty key read."""
+    def connect():
+        connection = portal_db()
+        make_cursor = connection.cursor
+
+        def cursor():
+            cur = make_cursor()
+            execute, fetchone = cur.execute, cur.fetchone
+
+            def spy_execute(sql, params=()):
+                statements.append(sql)
+                return execute(sql, params)
+
+            def spy_fetchone():
+                row = fetchone()
+                if row is None and after_empty_key_read and "FROM oauth_keys" in statements[-1]:
+                    after_empty_key_read()
+                return row
+
+            cur.execute, cur.fetchone = spy_execute, spy_fetchone
+            return cur
+
+        connection.cursor = cursor
+        return connection
+    return connect
+
+
+def _insert_key(portal_db, kid, created_at):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    pem = rsa.generate_private_key(public_exponent=65537, key_size=2048).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption()).decode("ascii")
+    connection = portal_db()
+    try:
+        connection.cursor().execute("INSERT INTO oauth_keys (kid, private_pem, created_at) VALUES (%s, %s, %s)",
+                                    (kid, pem, created_at))
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def test_signing_key_creation_rechecks_under_lock_after_competing_insert(portal_db, monkeypatch):
+    statements, competed = [], []
+
+    def other_process_commits_first():
+        if not competed:
+            competed.append(True)
+            _insert_key(portal_db, "competitor-kid", datetime(2026, 1, 1))
+
+    monkeypatch.setattr(oauth, "_KEY_CACHE", {})
+    monkeypatch.setattr(portal, "get_db", _spied_database(portal_db, statements, other_process_commits_first))
+    kid, _ = oauth.signing_key()
+    assert competed and kid == "competitor-kid"
+    assert [row["kid"] for row in portal_db.query("SELECT kid FROM oauth_keys")] == ["competitor-kid"]
+    assert any("pg_advisory_xact_lock" in sql for sql in statements)
+
+
+def test_concurrent_first_signing_key_calls_agree_on_one_key(portal_db, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    monkeypatch.setattr(oauth, "_KEY_CACHE", {})
+    statements = []
+    monkeypatch.setattr(portal, "get_db", _spied_database(portal_db, statements))
+    ready = Barrier(4, timeout=10)
+
+    def first_call():
+        ready.wait()
+        return oauth.signing_key()[0]
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        kids = [future.result(timeout=60) for future in [pool.submit(first_call) for _ in range(4)]]
+    rows = portal_db.query("SELECT kid FROM oauth_keys")
+    assert len(rows) == 1 and set(kids) == {rows[0]["kid"]}
+    assert any("pg_advisory_xact_lock" in sql for sql in statements)
+
+
+def test_existing_signing_key_is_loaded_without_lock(portal_db, monkeypatch):
+    _insert_key(portal_db, "existing-kid", datetime(2026, 1, 1))
+    statements = []
+    monkeypatch.setattr(oauth, "_KEY_CACHE", {})
+    monkeypatch.setattr(portal, "get_db", _spied_database(portal_db, statements))
+    assert oauth.signing_key()[0] == "existing-kid"
+    assert not any("pg_advisory_xact_lock" in sql for sql in statements)
+    assert portal_db.query("SELECT count(*) AS n FROM oauth_keys")[0]["n"] == 1

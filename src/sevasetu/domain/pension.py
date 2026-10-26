@@ -27,6 +27,7 @@ class PensionPolicy:
     min_age: int
     sla_days: int
     deadline: datetime
+    monthly_amount_rupees: int
     blocks: tuple[str, ...] = BLOCKS
 
 
@@ -38,6 +39,7 @@ def load_policy() -> PensionPolicy:
         min_age=config.getint("pension", "min_age"),
         sla_days=config.getint("pension", "sla_days"),
         deadline=datetime.strptime(config.get("pension", "scheme_deadline"), "%Y-%m-%d %H:%M"),
+        monthly_amount_rupees=config.getint("pension", "monthly_amount_rupees"),
     )
 
 

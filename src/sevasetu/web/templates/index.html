@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Welcome</h2>
-<p>The Old Age Pension Scheme provides a monthly pension of Rs. 250 to eligible
+<p>The Old Age Pension Scheme provides a monthly pension of Rs. {{ monthly_pension_rupees }} to eligible
 senior citizens aged 60 years and above who are residents of Purvanchal.</p>
 {% if hours_left is not none %}
 <p><b>Application window closes in approximately {{ hours_left }} hours</b>

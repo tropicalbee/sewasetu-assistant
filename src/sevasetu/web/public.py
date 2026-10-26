@@ -5,10 +5,11 @@ from sevasetu import portal
 from sevasetu.auth.browser import current_officer
 
 def index():
-    return render_template('index.html', hours_left=portal.deadline_remaining())
+    return render_template('index.html', hours_left=portal.deadline_remaining(),
+                           monthly_pension_rupees=portal.MONTHLY_PENSION_RUPEES)
 
 def about():
-    return render_template('about.html')
+    return render_template('about.html', monthly_pension_rupees=portal.MONTHLY_PENSION_RUPEES)
 
 def healthz():
     """Liveness and database readiness for container health checks; no details exposed."""
