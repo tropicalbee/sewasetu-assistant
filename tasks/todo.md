@@ -190,11 +190,11 @@ for the same mobile, within the decision window. One shared function used by the
 tool and (T10) the admin page. Read-only (D6).
 
 **Acceptance criteria:**
-- [ ] Each check has `name`, `passed`, plain `label`; values correct for fixtures covering pass and fail of every check
-- [ ] No masked field is unmasked by a label (other applications shown by application number only)
+- [x] Each check has `name`, `passed`, plain `label`; values correct for fixtures covering pass and fail of every check
+- [x] No masked field is unmasked by a label (other applications shown by application number only)
 
 **Verification:**
-- [ ] Tests in `tests/test_officer.py`; MCP output schema test still passes; full suite passes
+- [x] Tests in `tests/test_officer.py`; MCP output schema test still passes; full suite passes
 
 **Dependencies:** None
 **Files:** `src/sevasetu/portal.py`, `src/sevasetu/mcp/officer.py`, `tests/test_officer.py`
@@ -207,12 +207,12 @@ decide-by date; past the cutoff, show the deemed-approval notice instead of the
 decision form (FR-P4).
 
 **Acceptance criteria:**
-- [ ] Same check results as the officer tool for the same case
-- [ ] No decision form past the cutoff; server-side refusal unchanged
-- [ ] Text plus symbol; readable at 320 px
+- [x] Same check results as the officer tool for the same case
+- [x] No decision form past the cutoff; server-side refusal unchanged
+- [ ] Text plus symbol; readable at 320 px (symbol and text rendered and tested; 320 px not yet checked in a browser)
 
 **Verification:**
-- [ ] Template tests; full suite passes; manual 320 px check with browser approval
+- [ ] Template tests; full suite passes; manual 320 px check with browser approval (tests and suite pass; 320 px check not run, needs browser approval)
 
 **Dependencies:** T9
 **Files:** `src/sevasetu/web/admin.py`, `src/sevasetu/web/templates/admin_view.html`, `src/sevasetu/web/static/css/portal.css`, `tests/test_officers.py`

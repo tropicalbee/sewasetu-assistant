@@ -12,6 +12,9 @@ still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| `python -m pytest -q --tb=short` (27 Oct 2026, Phase 3 T9-T10 after review fixes) | 368 passed in 85.99s; one Starlette WSGI deprecation warning |
+| `python -m evaluations` (27 Oct 2026, Phase 3) | 44 passed; report published |
+| `python -m compileall -q src services evaluations tests` (27 Oct, Phase 3) | Exit 0 |
 | `python -m pytest -q --tb=short` (27 Oct 2026, Phase 2 T6-T8 after review fixes) | 350 passed in 105.42s; one Starlette WSGI deprecation warning; includes the Checkpoint 2 end-to-end test `tests/test_tester_path.py` |
 | `python -m evaluations` (27 Oct 2026, Phase 2) | 44 passed; report published |
 | `python -m compileall -q src services evaluations tests` (27 Oct, Phase 2) | Exit 0 |
@@ -28,7 +31,30 @@ still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## Phase 2 tester path (27 October 2026, uncommitted)
+## Phase 3 officer help (27 October 2026, uncommitted)
+
+| Task | Change |
+|---|---|
+| T9 (TR-O1, D6) | `officer_get_application` returns `checks`: age at submission (60+), age proof attached, other live application for the same bank account and date of birth, other live application for the same mobile, within the decision window. Each has `name`, `passed` (`null` when not applicable or not recorded) and a plain label. Computed read-only by `portal.rule_checks`; labels carry no mobile, bank or birth details; other applications are named by number (at most ten) only in the viewer's blocks and otherwise counted. Server instructions tell the assistant to report failed checks and not to recommend a decision from them |
+| T10 (FR-P4) | `/admin/application/<id>` shows the same checks with a symbol and text (&#10003; / &#10007; / &ndash;) and a formatted decide-by time. Past the cutoff the decision form is replaced by the deemed-approval notice; the server-side refusal is unchanged. `portal.can_decide` is now the one rule used by the tool, the page and the checks |
+
+A fresh-context code review approved the change (no Critical or Important
+findings) and a security audit found nothing Critical, High or Medium. Fixed
+from both: duplicate labels capped at ten named numbers (Low); check-symbol
+styles scoped to the list; one shared `can_decide`; tests added for the window
+boundaries, plural and mixed duplicate labels, unrecorded mobile and submission
+time, and the not-applicable symbol. Recorded in DECISIONS: the count of live
+applications outside the viewer's blocks is disclosed, never their details, and
+the tool (pilot blocks) can count a duplicate the portal (all granted blocks)
+names.
+
+Accepted, not changed: the duplicate queries repeat the `active_beneficiary` /
+`active_application` predicates rather than sharing them (those take locks and
+`LIMIT 1`); NULL `submitted_at` ordering of named numbers differs between
+PostgreSQL and SQLite. Not run: the 320 px browser check (needs browser
+approval) and the queries on PostgreSQL (T11).
+
+## Phase 2 tester path (27 October 2026)
 
 | Task | Change |
 |---|---|

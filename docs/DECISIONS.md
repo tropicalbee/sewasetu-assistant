@@ -59,3 +59,16 @@
   scratch remain under ignored `local-data/`; useful technical content is
   consolidated into README and docs/ARCHITECTURE. The supplied seed/audio were
   verified byte-for-byte against the pre-restructure backup.
+- **Officer rule checks inform, never decide (D6, TR-O1).** One read-only
+  function, `portal.rule_checks`, serves `officer_get_application` and the admin
+  case page; no code acts on its results. A check's `passed` is `null` when it
+  does not apply (no decision due) or cannot be made (field not recorded). The
+  duplicate checks name other live applications by number only, at most ten,
+  and only in blocks the viewer can open. Applications in other blocks are
+  counted ("1 in another block") but their number, block, status and details
+  stay hidden. This is a deliberate, narrow exception to block isolation,
+  because hiding a duplicate pension from the reviewing officer would defeat
+  the check. The assistant tool scopes to the officer's pilot blocks and the
+  portal to all granted blocks. An officer holding a non-pilot block can
+  therefore see a number on the page that the tool only counts. The `passed`
+  values always agree.

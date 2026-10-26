@@ -96,8 +96,8 @@ uploads proof without a browser session, submits, and finds the SMS.
 
 ### Phase 3: Officer help (P1, Lane A)
 
-- [ ] T9: Rule checks in `officer_get_application` (TR-O1, D6)
-- [ ] T10: Same rule checks and deemed-approval notice on the admin case page
+- [x] T9: Rule checks in `officer_get_application` (TR-O1, D6)
+- [x] T10: Same rule checks and deemed-approval notice on the admin case page
 
 ### Phase 4: Runtime verification (P0, Lane B, owner approvals)
 
