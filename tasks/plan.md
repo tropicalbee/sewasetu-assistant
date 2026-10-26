@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Draft for owner review (replaces the earlier draft of the same day) |
-| Date | 26 October 2026 · branch `refactor/package-boundaries` · HEAD `396a10f` |
+| Date | 26 October 2026 · branch `main` (formerly `refactor/package-boundaries`) · HEAD `396a10f` |
 | Specs | [prd.md](../docs/spec/prd.md) · [app_Flow.md](../docs/spec/app_Flow.md) · [ui_spec.md](../docs/spec/ui_spec.md) · [trd.md](../docs/spec/trd.md) · [schema.md](../docs/spec/schema.md) |
 | Task list | [todo.md](todo.md) (acceptance criteria and verification per task) |
 
