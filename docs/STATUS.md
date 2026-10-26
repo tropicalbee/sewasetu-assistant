@@ -12,6 +12,7 @@ still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| 320 px admin case page, Playwright MCP on static renders (27 Oct 2026, T10) | Pass: no horizontal scroll; rule checks wrap with hanging indent; symbols and text visible; open and past-limit cases |
 | `python -m pytest -q --tb=short` (27 Oct 2026, Phase 3 T9-T10 after review fixes) | 368 passed in 85.99s; one Starlette WSGI deprecation warning |
 | `python -m evaluations` (27 Oct 2026, Phase 3) | 44 passed; report published |
 | `python -m compileall -q src services evaluations tests` (27 Oct, Phase 3) | Exit 0 |
@@ -51,8 +52,22 @@ names.
 Accepted, not changed: the duplicate queries repeat the `active_beneficiary` /
 `active_application` predicates rather than sharing them (those take locks and
 `LIMIT 1`); NULL `submitted_at` ordering of named numbers differs between
-PostgreSQL and SQLite. Not run: the 320 px browser check (needs browser
-approval) and the queries on PostgreSQL (T11).
+PostgreSQL and SQLite. Not run: the queries on PostgreSQL (T11).
+
+320 px check (27 Oct, Playwright MCP, owner-approved for this check only): passed;
+T10 closed. Two case pages were rendered from the Flask test client on the
+synthetic SQLite fixture into static HTML with `portal.css` inlined: an open case
+(decision form, "Decide by 11 Nov 2026, 10:30") and the same case past the
+15-day limit (deemed-approval notice, no decision form, only the sign-out form).
+Both show two passed and two or three failed checks, one wrapping to three lines.
+No app, server or Docker was started and nothing was signed in to. The MCP blocks
+`file:` URLs, so each file's HTML was written into a blank page with
+`document.write`. At a 320 px viewport, measured in the DOM: document
+`scrollWidth` equals the viewport (320 without a scrollbar, 305 with one), no
+element extends past it, wrapped check lines line up under the text (hanging
+indent), symbols are 24 px wide in green (&#10003;) or red (&#10007;), and the
+decision inputs and buttons fit the width (buttons 44 px high). Screenshots were
+checked by eye. No layout change was needed.
 
 ## Phase 2 tester path (27 October 2026)
 

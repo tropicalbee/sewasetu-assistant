@@ -209,10 +209,10 @@ decision form (FR-P4).
 **Acceptance criteria:**
 - [x] Same check results as the officer tool for the same case
 - [x] No decision form past the cutoff; server-side refusal unchanged
-- [ ] Text plus symbol; readable at 320 px (symbol and text rendered and tested; 320 px not yet checked in a browser)
+- [x] Text plus symbol; readable at 320 px
 
 **Verification:**
-- [ ] Template tests; full suite passes; manual 320 px check with browser approval (tests and suite pass; 320 px check not run, needs browser approval)
+- [x] Template tests; full suite passes; manual 320 px check with browser approval (Playwright MCP, 27 Oct, static renders of an open and a past-limit case; see STATUS)
 
 **Dependencies:** T9
 **Files:** `src/sevasetu/web/admin.py`, `src/sevasetu/web/templates/admin_view.html`, `src/sevasetu/web/static/css/portal.css`, `tests/test_officers.py`
