@@ -1,0 +1,48 @@
+# HTTPS override for the single-VM deployment (D8). Always used with the base file:
+#   docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml <command>
+# Needs Docker Compose 2.24.4 or later (for !reset). See docs/DEPLOYMENT.md.
+
+services:
+  caddy:
+    # Pin by digest at deploy time, for example caddy:2.8.4@sha256:<digest>.
+    image: ${CADDY_IMAGE:?Set CADDY_IMAGE to the Caddy 2 image pinned by digest}
+    restart: unless-stopped
+    # The only published ports on the host. HTTP redirects to HTTPS.
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to the public host name}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      default:
+        # Fixed, outside the dynamic range, so the app can trust only this address.
+        ipv4_address: 172.31.240.10
+
+  app:
+    # Reached only through Caddy; port 8000 is no longer published on the host.
+    ports: !reset []
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL to https://SITE_ADDRESS}
+      FORWARDED_ALLOW_IPS: 172.31.240.10
+      SMS_SIMULATED: ${SMS_SIMULATED:?Set SMS_SIMULATED to true for the test deployment or false}
+      SMS_SIMULATED_IMPORTED_BEFORE: ${SMS_SIMULATED_IMPORTED_BEFORE:-}
+
+networks:
+  default:
+    # Must not overlap the VM's own network; AWS default VPCs use 172.31.0.0/16.
+    # Change subnet, ip_range, ipv4_address and FORWARDED_ALLOW_IPS together.
+    ipam:
+      config:
+        - subnet: 172.31.240.0/24
+          ip_range: 172.31.240.128/25
+
+volumes:
+  caddy_data:
+  caddy_config:

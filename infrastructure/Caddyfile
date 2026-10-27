@@ -1,0 +1,23 @@
+# Public TLS entry point (D8). SITE_ADDRESS is the bare host name, for example
+# pension.example.org or 203.0.113.10.sslip.io. Caddy obtains and renews the
+# certificate and redirects HTTP to HTTPS on its own.
+{$SITE_ADDRESS} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				# Upload links carry a single-use ticket; it never reaches a log.
+				request>uri regexp ^/agent-upload/[^?]* /agent-upload/REDACTED
+				request>headers>Referer delete
+			}
+		}
+	}
+
+	reverse_proxy app:8000
+}
