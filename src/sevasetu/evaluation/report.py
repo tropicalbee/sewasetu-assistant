@@ -78,8 +78,10 @@ def expected_checks(persona_id: str) -> dict:
     return checks
 
 
-def load_personas() -> list[dict]:
-    return json.loads((Path(__file__).parent / "personas.json").read_text(encoding="utf-8"))
+def load_personas(suite: str = "scripted") -> list[dict]:
+    """Checked-in personas of one suite; cards without `suites` are scripted ones."""
+    personas = json.loads((Path(__file__).parent / "personas.json").read_text(encoding="utf-8"))
+    return [p for p in personas if suite in p.get("suites", ("scripted",))]
 
 
 def validate_report(report: dict) -> dict:
