@@ -41,3 +41,11 @@ def test_compose_restarts_services_and_waits_for_healthy_database():
     assert "pg_isready" in compose
     assert compose.count("condition: service_healthy") == 2
     assert "down -v" not in compose
+
+
+def test_database_is_healthy_only_after_first_start_initialisation():
+    # The image loads schema and seed on a temporary server that listens only on
+    # the Unix socket; a socket probe would report healthy during the seed load.
+    compose = (ROOT / "infrastructure/compose.yaml").read_text(encoding="utf-8")
+    probe = next(line for line in compose.splitlines() if "pg_isready" in line)
+    assert "-h 127.0.0.1" in probe

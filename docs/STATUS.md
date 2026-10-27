@@ -36,6 +36,24 @@ still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
+## T11 preparation (27 October 2026, uncommitted; PostgreSQL runs not yet done)
+
+- Seed facts recomputed from the COPY data of `database/seed/seed.sql` with a
+  stdlib script (kept outside the repository): every value in
+  [schema.md](spec/schema.md) §6 matches. `seed/seed.sql` (handout) has the same
+  SHA-256 (`8f5a4a87...0bbf4b`).
+- The handout `app/schema.sql` differs from `database/schema.sql` only by what
+  migrations 001-006 add (read by diff; to be confirmed by comparing both
+  databases' column, index and constraint lists on PostgreSQL).
+- Fixed: the `db` healthcheck probed the Unix socket, which the image's
+  first-start schema and seed load already serves, so the app and scheduler could
+  start mid-load. It now probes `127.0.0.1` (regression test in `tests/test_ops.py`,
+  seen failing first). Not yet observed on a container.
+- Full suite 580 passed, 1 skipped (146.56 s); compile exit 0; gates collect 6.
+- Verification files (git-ignored) in `local-data/t11/`: a Compose override for
+  project `sewasetu-verify` (fresh `db` with loopback port 55432, handout-style
+  `db_upgrade`), `facts.sql`, `fingerprint.sql` and random throwaway secrets.
+
 ## Overnight run (27 October 2026, uncommitted)
 
 Owner-authorised run of T18, T19, T14 (offline parts), T15 and T16 without
