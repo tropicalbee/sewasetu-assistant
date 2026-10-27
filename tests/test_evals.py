@@ -2,6 +2,7 @@
 
 import copy
 import json
+import re
 from datetime import datetime
 
 import httpx
@@ -109,6 +110,13 @@ def test_report_rejects_nonpublishable_or_misleading_content(change):
     report.update(change)
     with pytest.raises(ValueError):
         reporting.validate_report(report)
+
+
+@pytest.fixture(autouse=True)
+def no_model_report(tmp_path, monkeypatch):
+    """Dashboard tests start without a model report unless they publish one."""
+    from sevasetu.evaluation import model_report
+    monkeypatch.setattr(model_report, "MODEL_REPORT_PATH", tmp_path / "model-missing.json")
 
 
 def dashboard_client():
@@ -284,3 +292,153 @@ def test_report_rejects_secret_values_in_failed_checks(name, value):
     check.update(observed=value, passed=False)
     with pytest.raises(ValueError, match="Nonpublishable check observation"):
         reporting.validate_report(report)
+
+
+# ---------------------------------------------------------------------------
+# Dashboard v2 (ui_spec.md section 6): model report next to the scripted one
+# ---------------------------------------------------------------------------
+
+def model_run_report():
+    """P1 twice: one passed run and one that did not complete."""
+    from tests.test_model_eval import valid_report
+    report = valid_report()
+    report["runs_per_persona"] = 2
+    errored = copy.deepcopy(report["runs"][0])
+    errored.update(run=2, status="error", failure_code="run_did_not_complete", tool_calls=0, checks=[],
+                   turns=[{"actor": "persona", "text": "Hello, is anyone there?"}])
+    report["runs"].append(errored)
+    report["summary"] = {"runs": 2, "passed": 1}
+    return report
+
+
+def publish(tmp_path, monkeypatch, model=None, scripted=None):
+    from sevasetu.evaluation import model_report
+    paths = {"model": tmp_path / "model-latest.json", "scripted": tmp_path / "latest.json"}
+    for key, value in (("model", model), ("scripted", scripted)):
+        if value is not None:
+            paths[key].write_text(value if isinstance(value, str) else json.dumps(value), encoding="utf-8")
+    monkeypatch.setattr(model_report, "MODEL_REPORT_PATH", paths["model"])
+    monkeypatch.setattr(reporting, "REPORT_PATH", paths["scripted"])
+    response = dashboard_client().get("/eval-dashboard")
+    assert response.status_code == 200
+    return response.data.decode()
+
+
+def test_dashboard_shows_both_suites_with_separate_pass_rates(tmp_path, monkeypatch):
+    page = publish(tmp_path, monkeypatch, model=model_run_report(), scripted=full_report())
+    assert "1 of 2 runs passed (50%)" in page
+    assert "10 of 10 scenarios passed" in page
+    assert "Claude Code 2.1.310" in page and "claude-haiku-5-5" in page and "abc1234" in page
+    assert "up to 10 turns per reply" in page and "2 runs per person" in page
+    assert "1 of 13 people" in page
+
+
+def test_dashboard_lists_people_with_results_per_run_and_links(tmp_path, monkeypatch):
+    page = publish(tmp_path, monkeypatch, model=model_run_report())
+    assert "Hemlata Bora" in page and "Kakotibari" in page and "One PENDING application in her name" in page
+    assert 'href="#run-P1-1"' in page and 'id="run-P1-1"' in page and 'id="run-P1-2"' in page
+    assert "&#10003; Passed" in page or "✓ Passed" in page
+    assert "&#10007; Failed" in page or "✗ Failed" in page
+    # People who have not run yet are listed as such, never as passed.
+    assert "Rina Deka" in page and "Not run" in page
+
+
+def test_dashboard_shows_conversations_tool_calls_and_checks(tmp_path, monkeypatch):
+    page = publish(tmp_path, monkeypatch, model=model_run_report())
+    assert "<details" in page and "Namaste, dadi ke liye pension apply karna hai." in page
+    assert "citizen_check_eligibility" in page and "synthetic_date_of_birth" in page
+    assert "pending application in persona name" in page
+    assert "Run did not complete" in page
+
+
+def test_dashboard_shows_findings_and_method(tmp_path, monkeypatch):
+    page = publish(tmp_path, monkeypatch, model=model_run_report())
+    assert "What the evaluations found and what we changed" in page and "Synthetic finding" in page
+    assert "Method and limits" in page and "Simulated SMS panel" in page
+
+
+def test_dashboard_without_a_model_report_says_no_run_and_keeps_the_scripted_suite(tmp_path, monkeypatch):
+    page = publish(tmp_path, monkeypatch, scripted=full_report())
+    assert "No real-model run published yet." in page
+    assert "10 of 10 scenarios passed" in page and "Scripted tool interaction transcript" in page
+    assert "runs passed" not in page
+
+
+@pytest.mark.parametrize("tamper", [
+    lambda r: r["runs"][0]["turns"][0].update(text="TamperedText call 9876543210"),
+    lambda r: r["summary"].update(passed=2),
+    lambda r: r["runs"][0]["checks"][0].update(observed=0),
+    lambda r: r["findings"][0].update(finding="TamperedText Bearer abcdefghijkl"),
+    lambda r: r.update(synthetic_database_verified=False),
+])
+def test_tampered_model_report_shows_nothing_from_it(tmp_path, monkeypatch, tamper):
+    report = model_run_report()
+    report["findings"][0]["finding"] = "TamperedText finding"
+    report["runs"][0]["turns"][0]["text"] = "TamperedText opening"
+    tamper(report)
+    page = publish(tmp_path, monkeypatch, model=report, scripted=full_report())
+    assert "No real-model run published yet." in page and "failed validation" in page
+    assert "TamperedText" not in page and "runs passed" not in page and "9876543210" not in page
+    assert "10 of 10 scenarios passed" in page
+
+
+@pytest.mark.parametrize("content", ["{not json", "[]", json.dumps({"version": 2})])
+def test_unreadable_model_report_is_treated_as_absent(tmp_path, monkeypatch, content):
+    page = publish(tmp_path, monkeypatch, model=content)
+    assert "No real-model run published yet." in page and "failed validation" in page
+
+
+def test_oversized_model_report_is_not_read(tmp_path, monkeypatch):
+    from sevasetu.evaluation import model_report
+    monkeypatch.setattr(model_report, "MAX_REPORT_BYTES", 100)
+    page = publish(tmp_path, monkeypatch, model=model_run_report())
+    assert "No real-model run published yet." in page and "failed validation" in page
+    assert "Hemlata" not in page and "runs passed" not in page
+
+
+def test_dashboard_structure_is_accessible(tmp_path, monkeypatch):
+    page = publish(tmp_path, monkeypatch, model=model_run_report(), scripted=full_report())
+    assert page.count("<h1") == 1 and "<h5" not in page
+    assert 'style="' not in page.split('<div class="container">', 1)[1]
+    assert page.count('<th scope="col"') >= 10
+    assert 'class="table-scroll"' in page
+    assert 'class="run-link" href="#run-P1-1"' in page
+
+
+def test_dashboard_validates_each_report_once_until_the_file_changes(tmp_path, monkeypatch):
+    """The page is public and unthrottled; re-validating 2 MB per request would stall the single worker."""
+    import os
+    from sevasetu.evaluation import model_report
+    counts = {"model": 0, "scripted": 0}
+    real_model, real_scripted = model_report.validate_model_report, reporting.validate_report
+    def count_model(report):
+        counts["model"] += 1
+        return real_model(report)
+    def count_scripted(report):
+        counts["scripted"] += 1
+        return real_scripted(report)
+    monkeypatch.setattr(model_report, "validate_model_report", count_model)
+    monkeypatch.setattr(reporting, "validate_report", count_scripted)
+    publish(tmp_path, monkeypatch, model=model_run_report(), scripted=full_report())
+    client = dashboard_client()
+    for _ in range(3):
+        assert "1 of 2 runs passed (50%)" in client.get("/eval-dashboard").data.decode()
+    assert counts == {"model": 1, "scripted": 1}
+    changed = model_run_report()
+    changed["findings"][0]["finding"] = "Second synthetic finding"
+    path = tmp_path / "model-latest.json"
+    path.write_text(json.dumps(changed), encoding="utf-8")
+    os.utime(path, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns + 1_000_000_000))
+    assert "Second synthetic finding" in client.get("/eval-dashboard").data.decode()
+    assert counts["model"] == 2
+
+
+def test_dashboard_styles_give_focus_touch_targets_and_narrow_screen_scrolling():
+    css = (reporting.ROOT / "src/sevasetu/web/static/css/portal.css").read_text(encoding="utf-8")
+    assert re.search(r"summary:focus\{outline:3px solid #f7931e", css)
+    assert re.search(r"a\.run-link\{[^}]*min-height:44px", css)
+    assert re.search(r"details\.run summary\{[^}]*min-height:44px", css)
+    assert re.search(r"\.table-scroll\{overflow-x:auto", css)
+    sizes = [int(size) for size in re.findall(r"font-size:(\d+)px", css)]
+    assert min(sizes) >= 14
+

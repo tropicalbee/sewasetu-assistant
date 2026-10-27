@@ -1,13 +1,108 @@
 {% extends "base.html" %}
+{% macro result(passed) %}{% if passed %}<span class="ok">&#10003; Passed</span>{% else %}<span class="fail">&#10007; Failed</span>{% endif %}{% endmacro %}
 {% block content %}
 <h2>Assistant evaluation dashboard</h2>
+<p>We tested the citizen and officer assistants with people we invented. Every
+name, number and document here is made up. After each conversation the
+database was checked to see what actually changed.</p>
+
+<h3 id="summary">Run summary</h3>
+<div class="table-scroll"><table class="tbl">
+<thead><tr><th scope="col">Suite</th><th scope="col">What ran</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr><th scope="row">Real-model conversations</th>
+{% if model %}
+<td>{{ model.report.client.name }} {{ model.report.client.version }}, model {{ model.report.model }},
+up to {{ model.report.max_turns_per_reply }} turns per reply, {{ model.report.runs_per_persona }} runs per person;
+{{ model.coverage }}. Run on {{ model.date }} (UTC), commit {{ model.report.commit }}.</td>
+<td>{{ model.pass_rate }}</td>
+{% else %}
+<td colspan="2">No real-model run published yet.{% if model_unavailable %}
+A report was found but it failed validation, so nothing from it is shown.{% endif %}</td>
+{% endif %}
+</tr>
+<tr><th scope="row">Scripted MCP scenarios</th>
+{% if report %}
+<td>Real MCP SDK client over Streamable HTTP, scripted tool calls. Run on {{ report.generated_at[:10] }} (UTC).</td>
+<td>{{ report.summary.passed }} of {{ report.summary.total }} scenarios passed</td>
+{% else %}
+<td colspan="2">Not run: no validated scripted report is available.</td>
+{% endif %}
+</tr>
+</tbody>
+</table></div>
+
+{% if model %}
+<h3 id="people">People we invented</h3>
+<div class="table-scroll"><table class="tbl">
+<thead><tr><th scope="col">Name</th><th scope="col">Age</th><th scope="col">Village, block</th>
+<th scope="col">How they talk</th><th scope="col">What they want</th>
+<th scope="col">Must be true in the database</th><th scope="col">Result per run</th></tr></thead>
+<tbody>
+{% for person in model.people %}
+<tr><td>{% if person.results %}<a class="run-link" href="#{{ person.results[0].anchor }}">{{ person.persona.name }}</a>{% else %}{{ person.persona.name }}{% endif %}</td>
+<td>{{ person.persona.age }}</td><td>{{ person.persona.village }}, {{ person.persona.block }}</td>
+<td>{{ person.persona.manner }}</td><td>{{ person.persona.goal }}</td>
+<td>{{ person.persona.db_expectations|join('; ') }}</td>
+<td>{% for r in person.results %}<a class="run-link" href="#{{ r.anchor }}">Run {{ r.run }}</a>: {{ result(r.passed) }}{% if not loop.last %}<br>{% endif %}{% else %}Not run{% endfor %}</td></tr>
+{% endfor %}
+</tbody>
+</table></div>
+
+<h3 id="conversations">Conversations</h3>
+{% for run in model.runs %}
+<details class="run" id="{{ run.anchor }}">
+<summary>{{ run.persona.name }}, run {{ run.run }}: {{ result(run.passed) }}</summary>
+{% if run.reason %}<p>{{ run.reason }}. It counts as not passed.</p>{% endif %}
+<ol class="turns">
+{% for turn in run.turns %}<li class="turn-{{ turn.kind }}"><span class="turn-speaker">{{ turn.speaker }}:</span> {{ turn.text }}</li>{% endfor %}
+</ol>
+<h4>Checks</h4>
+{% if run.checks %}
+<div class="table-scroll"><table class="tbl">
+<thead><tr><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
+<tbody>{% for check in run.checks %}<tr><td>{{ check.label }}</td><td>{{ check.expected }}</td>
+<td>{{ check.observed }}</td><td>{{ result(check.passed) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p>No checks ran because the conversation did not finish.</p>{% endif %}
+</details>
+{% endfor %}
+
+<h3 id="findings">What the evaluations found and what we changed</h3>
+{% if model.report.findings %}
+<div class="table-scroll"><table class="tbl">
+<thead><tr><th scope="col">Finding</th><th scope="col">Evidence</th><th scope="col">Change made</th>
+<th scope="col">Pass rate before</th><th scope="col">Pass rate after</th></tr></thead>
+<tbody>{% for f in model.report.findings %}<tr><td>{{ f.id }}: {{ f.finding }}</td><td>{{ f.evidence }}</td>
+<td>{{ f.change }}</td><td>{{ f.pass_rate_before }}</td><td>{{ f.pass_rate_after }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p>No findings recorded for this run.</p>{% endif %}
+{% endif %}
+
+<h3 id="method">Method and limits</h3>
+<p>Real-model runs: a small model in Claude Code is the assistant, connected to one
+assistant endpoint only. A second model call plays the invented person and has no
+tools. Sign-in uses the real portal sign-in: citizens read their code from the
+Simulated SMS panel of the test deployment; officers use a named test account.
+When the assistant gives an upload link, the harness sends the person's made-up
+age proof to it, as the person's own app would.</p>
+<p>Each run uses a fresh made-up mobile number and bank account on a separate
+evaluation database, never the department's data. Checks are fixed in advance:
+database rows, the order of tool calls, the application number the person was
+told, and that no one was asked for a code or password. Checks that look for
+words in the assistant's replies are simple and may miss a correct answer said
+differently.</p>
+<p class="note">Not covered: real SMS delivery, real phones, other assistant apps,
+the 31 October deadline passing (the scripted suite covers it), and load.</p>
+
+<h3 id="scripted">Scripted MCP scenarios</h3>
 <p>These invented citizens exercise deterministic scripted scenarios through a
 real Python MCP SDK client using Streamable HTTP. The database is an isolated
 synthetic fixture. The tool interactions below are scripted transcripts;
-actual LLM conversations and external-model evaluations are <strong>pending</strong>.</p>
+{% if model %}real-model conversations are reported above.{% else %}actual LLM conversations and external-model evaluations are <strong>pending</strong>.{% endif %}</p>
 <p class="note">Only synthetic persona descriptions and redacted tool summaries
 are published. Tokens, phone numbers, bank details, proof files and database rows
-are excluded. Docker, WSL, real PostgreSQL and container tests remain pending.</p>
+are excluded.</p>
 <p class="note">The assisted/shared-phone scenario verifies scripted submission
 ownership and applicant-name preservation. It does not evaluate conversational
 assistance or portal sign-in/session transitions; those are separate checks.</p>
@@ -15,27 +110,27 @@ assistance or portal sign-in/session transitions; those are separate checks.</p>
 <p><strong>{{ report.summary.passed }} passed / {{ report.summary.total }} scenarios</strong>
 &middot; {{ report.summary.failed }} failed &middot; Run at {{ report.generated_at }} (UTC)</p>
 {% for scenario in report.scenarios %}
-<details style="margin:18px 0;border-top:1px solid #ccd;padding-top:12px">
-<summary><strong>{{ scenario.persona.name }}</strong> &mdash; {{ scenario.status }}</summary>
+<details class="run">
+<summary><strong>{{ scenario.persona.name }}</strong> &mdash; {{ result(scenario.status == 'passed') }}</summary>
 <p>{{ scenario.persona.age }} years old, {{ scenario.persona.village }},
 {{ scenario.persona.block }}. Language: {{ scenario.persona.language }}.</p>
 <p>{{ scenario.persona.manner }} {{ scenario.persona.goal }}</p>
 <p><strong>Expected database outcome:</strong> {{ scenario.persona.db_expectations|join('; ') }}</p>
 {% if scenario.failure_code %}<p>Execution failure: {{ scenario.failure_code }}.
 Raw errors are withheld to protect credentials and personal information.</p>{% endif %}
-<h3>Scripted tool interaction transcript</h3>
-<div style="overflow:auto"><table class="tbl">
-<thead><tr><th>Actor / tool</th><th>Safe arguments</th><th>Safe result</th></tr></thead>
+<h4>Scripted tool interaction transcript</h4>
+<div class="table-scroll"><table class="tbl">
+<thead><tr><th scope="col">Actor / tool</th><th scope="col">Safe arguments</th><th scope="col">Safe result</th></tr></thead>
 <tbody>{% for turn in scenario.transcript %}<tr><td>{{ turn.actor }}<br>{{ turn.tool }}</td>
-<td><pre style="white-space:pre-wrap">{{ turn.arguments|tojson(indent=2) }}</pre></td>
-<td><pre style="white-space:pre-wrap">{{ turn.result|tojson(indent=2) }}</pre></td></tr>{% endfor %}</tbody>
+<td><pre class="args">{{ turn.arguments|tojson(indent=2) }}</pre></td>
+<td><pre class="args">{{ turn.result|tojson(indent=2) }}</pre></td></tr>{% endfor %}</tbody>
 </table></div>
-<h3>Assertions and database checks</h3>
-<div style="overflow:auto"><table class="tbl">
-<thead><tr><th>Check</th><th>Expected</th><th>Observed</th><th>Result</th></tr></thead>
+<h4>Assertions and database checks</h4>
+<div class="table-scroll"><table class="tbl">
+<thead><tr><th scope="col">Check</th><th scope="col">Expected</th><th scope="col">Observed</th><th scope="col">Result</th></tr></thead>
 <tbody>{% for check in scenario.checks %}<tr><td>{{ check.name|replace('_',' ') }}</td>
 <td>{{ check.expected }}</td><td>{{ check.observed }}</td>
-<td>{{ 'Passed' if check.passed else 'Failed' }}</td></tr>{% endfor %}</tbody>
+<td>{{ result(check.passed) }}</td></tr>{% endfor %}</tbody>
 </table></div>
 </details>
 {% endfor %}
@@ -43,8 +138,8 @@ Raw errors are withheld to protect credentials and personal information.</p>{% e
 <p><strong>Unrun: no validated evaluation results are available.</strong></p>
 {% if unavailable %}<p>The report is unavailable or failed validation. No pass rate is claimed.</p>{% endif %}
 {% for persona in personas %}
-<article style="border-top:1px solid #ccd;padding-top:12px;margin-top:16px">
-<h3>{{ persona.name }}</h3>
+<article class="persona">
+<h4>{{ persona.name }}</h4>
 <p>{{ persona.age }} years old, {{ persona.village }}, {{ persona.block }}.
 Language: {{ persona.language }}. {{ persona.manner }}</p>
 <p>{{ persona.goal }}</p>
