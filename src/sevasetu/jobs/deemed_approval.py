@@ -1,4 +1,4 @@
-"""Apply statutory deemed approval once or daily at 02:00 Indian Standard Time."""
+"""Apply statutory deemed approval, then daily housekeeping, once or daily at 02:00 Indian Standard Time."""
 import argparse
 import logging
 import signal
@@ -47,6 +47,17 @@ def run_once(*, clock=now_ist, connection_factory=None, notify=None) -> int:
     return len(changed)
 
 
+def housekeep() -> bool:
+    """Daily retention (D11) after deemed approval; a failure waits for the next daily run."""
+    from sevasetu.jobs import housekeeping
+    try:
+        housekeeping.run_once()
+        return True
+    except Exception:
+        logger.error("housekeeping_failed")
+        return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--schedule", action="store_true", help="Run now, then at 02:00 IST daily")
@@ -55,20 +66,22 @@ def main() -> int:
     if not args.schedule:
         try:
             run_once()
-            return 0
         except Exception:
             logger.error("deemed_approval_failed")
             return 1
+        return 0 if housekeep() else 1
     stop = Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())
     while not stop.is_set():
         try:
             run_once()
-            stop.wait(max(0, (next_run(now_ist()) - now_ist()).total_seconds()))
         except Exception:
             logger.error("deemed_approval_failed_retrying")
             stop.wait(5)
+            continue
+        housekeep()
+        stop.wait(max(0, (next_run(now_ist()) - now_ist()).total_seconds()))
     return 0
 
 

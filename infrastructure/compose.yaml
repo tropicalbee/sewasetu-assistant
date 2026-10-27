@@ -69,8 +69,10 @@ services:
       PGUSER: ${PGUSER:-sewasetu}
       PGPASSWORD: ${DB_PASSWORD:?Set a private DB_PASSWORD}
       SMS_GATEWAY_URL: http://smsgw:8025
-    # Run the deemed-approval job once at startup (so a freshly restored
-    # database is brought up to date), then wait until 02:00 IST for each daily run.
+      # Housekeeping removes unsubmitted proof files from the shared upload volume.
+      UPLOAD_DIR: /var/sewasetu/uploads
+    # Run the deemed-approval job and housekeeping once at startup (so a freshly
+    # restored database is brought up to date), then daily at 02:00 IST.
     command: ["python", "-m", "sevasetu.jobs.deemed_approval", "--schedule"]
     # The image healthcheck probes the web listener, which this service does not run.
     healthcheck:
@@ -81,6 +83,7 @@ services:
       smsgw:
         condition: service_started
     volumes:
+      - uploads:/var/sewasetu/uploads
       - applogs:/var/log/sewasetu
 
   smsgw:
