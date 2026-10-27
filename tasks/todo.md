@@ -293,16 +293,16 @@ sessionless proof upload, database checks, report v2 writer and validator
 ([schema.md](../docs/spec/schema.md) §8.2). Run P1 once to measure cost and turns.
 
 **Acceptance criteria:**
-- [ ] One command runs P1 end to end against the local stack and writes a valid v2 report
-- [ ] Refuses non-loopback targets and unmarked databases
-- [ ] Validator rejects tokens, tickets, OTP texts, document paths and non-synthetic mobiles
+- [ ] One command runs P1 end to end against the local stack and writes a valid v2 report: command built (`python -m evaluations.model --model <id> --persona P1 --runs 1 --approve-model-spend`); **not run** (no stack, no model spend overnight). The offline equivalent with scripted fakes writes a valid v2 report
+- [x] Refuses non-loopback targets and unmarked databases (offline tests; marker = `sewasetu_eval_*` name and no application outside the `600000xxxx` range)
+- [x] Validator rejects tokens, tickets, OTP texts, document paths and non-synthetic mobiles (offline tests)
 
 **Verification:**
-- [ ] Offline tests (sign-in helper with mocked HTTP; validator accept and reject cases); full suite passes
-- [ ] **Human-approved** live run; cost and turns reported to the owner
+- [x] Offline tests (sign-in helper against the real Flask OAuth server over `httpx.WSGITransport` and with `httpx.MockTransport`; validator accept and reject cases; runner with scripted fakes); full suite passes (27 Oct 2026)
+- [ ] **Human-approved** live run; cost and turns reported to the owner: **not run**. `--max-turns` is not listed by `claude --help` (2.1.310); the first live run confirms it
 
-**Dependencies:** Checkpoint 3
-**Files:** `evaluations/model/signin.py`, `evaluations/model/runner.py`, `evaluations/model/__main__.py` (new), `src/sevasetu/evaluation/report.py`, `tests/test_model_eval.py` (new)
+**Dependencies:** Checkpoint 3 (offline parts built ahead of it)
+**Files:** `evaluations/model/{__init__,safety,signin,checks,runner,claude_code,__main__}.py` (new), `src/sevasetu/evaluation/model_report.py` (new: v2 validator and writer, packaged for the dashboard), `src/sevasetu/evaluation/report.py` (`load_personas(suite)`), `src/sevasetu/evaluation/personas.json` (P1), `tests/test_model_eval.py` (new)
 **Scope:** M
 
 ## T15: Persona suite P1-P10, O1-O3
@@ -312,15 +312,16 @@ sessionless proof upload, database checks, report v2 writer and validator
 and their database and transcript checks.
 
 **Acceptance criteria:**
-- [ ] Every persona has name, age, village, block, manner, goal and required end state
-- [ ] Fixtures create only synthetic rows in the eval database
-- [ ] Each persona's checks are deterministic SQL or transcript assertions
+- [x] Every persona has name, age, village, block, manner, goal and required end state (13 cards, schema test)
+- [x] Fixtures create only synthetic rows in the eval database (fixture tests on the SQLite fixture; per-run mobiles `600000` + persona, run and slot digits, accounts, `SSP269...` numbers)
+- [x] Each persona's checks are deterministic SQL or transcript assertions (registry in `checks.py`; a silent assistant fails every persona). Word checks (`required_words`) are case-insensitive substring tests: deterministic, but a heuristic for "explained the rule"
 
 **Verification:**
-- [ ] Persona schema test; fixture tests; full suite passes
+- [x] Persona schema test; fixture tests; full suite passes (27 Oct 2026)
+- [ ] Fixtures and checks on PostgreSQL in a `sewasetu_eval_*` database: **not run** (no database server overnight)
 
 **Dependencies:** T14
-**Files:** `src/sevasetu/evaluation/personas.json`, `evaluations/model/checks.py` (new), `evaluations/model/fixtures.py` (new), `tests/test_model_eval.py`
+**Files:** `src/sevasetu/evaluation/personas.json`, `evaluations/model/checks.py` (new), `evaluations/model/fixtures.py` (new), `evaluations/model/runner.py`, `evaluations/model/claude_code.py`, `evaluations/model/__main__.py`, `tests/test_model_eval.py`
 **Scope:** M
 
 ## T16: `/eval-dashboard` v2
@@ -329,15 +330,17 @@ and their database and transcript checks.
 [ui_spec.md](../docs/spec/ui_spec.md) §6, including findings and method.
 
 **Acceptance criteria:**
-- [ ] Shows model and scripted suites with separate pass rates; per-run conversations and checks
-- [ ] Missing or invalid report shown as not run; nothing from an invalid file appears
-- [ ] Usable at 320 px; pass/fail in text
+- [x] Shows model and scripted suites with separate pass rates; per-run conversations and checks (rendering tests)
+- [x] Missing or invalid report shown as not run; nothing from an invalid file appears (missing, malformed JSON, wrong shape, oversized and five tampering cases)
+- [ ] Usable at 320 px: **not run** in a browser (no browser overnight). Static only: tables scroll inside `.table-scroll`, turns stack, long text wraps, smallest font 15 px, 44 px summaries and links
+- [x] Pass/fail in text (&#10003; Passed / &#10007; Failed, never colour alone)
 
 **Verification:**
-- [ ] Rendering tests (valid, missing, tampered); full suite passes; manual check with browser approval
+- [x] Rendering tests (valid, missing, tampered); full suite passes (27 Oct 2026)
+- [ ] Manual 320 px and keyboard check with browser approval: **not run**
 
 **Dependencies:** T14 (report shape)
-**Files:** `src/sevasetu/web/evaluations.py`, `src/sevasetu/web/templates/eval_dashboard.html`, `src/sevasetu/web/static/css/portal.css`, `tests/test_evals.py`
+**Files:** `src/sevasetu/web/evaluations.py`, `src/sevasetu/web/templates/eval_dashboard.html`, `src/sevasetu/web/static/css/portal.css`, `src/sevasetu/evaluation/personas.json` (officer goals without case placeholders), `tests/test_evals.py`
 **Scope:** M
 
 ## T17: Run, fix, re-run, record
@@ -374,15 +377,16 @@ files are removed only when no application references the same path and the path
 resolves inside `UPLOAD_DIR`.
 
 **Acceptance criteria:**
-- [ ] Expired OTPs, OAuth requests and codes, old refresh rows, old counters and expired document rows removed per the retention table
-- [ ] A proof file referenced by an application is never removed; paths outside `UPLOAD_DIR` never touched
-- [ ] Audit log and applications untouched
+- [x] Expired OTPs, OAuth requests and codes, old refresh rows, old counters and expired document rows removed per the retention table
+- [x] A proof file referenced by an application is never removed; paths outside `UPLOAD_DIR` never touched
+- [x] Audit log and applications untouched
 
 **Verification:**
-- [ ] Tests for each retention rule and both file guards; full suite passes
+- [x] Tests for each retention rule and both file guards; full suite passes (27 Oct 2026). The symlink guard test is skipped on the development machine (Windows account cannot create symlinks); not run until a Linux or privileged run
+- [ ] Scheduler run on PostgreSQL in Compose: not run (no Docker in this session; T12)
 
 **Dependencies:** None
-**Files:** `src/sevasetu/jobs/housekeeping.py` (new), `src/sevasetu/jobs/deemed_approval.py`, `tests/test_jobs.py`
+**Files:** `src/sevasetu/jobs/housekeeping.py` (new), `src/sevasetu/jobs/deemed_approval.py`, `infrastructure/compose.yaml` (scheduler gets `UPLOAD_DIR` and the uploads volume), `tests/test_jobs.py`
 **Scope:** M
 
 ## T19: Deployment files and runbook
@@ -394,15 +398,16 @@ first start, migration 006, tester officer creation, backups and restore drill,
 updates, rollback, reboot check (D8, NFR-1, NFR-4).
 
 **Acceptance criteria:**
-- [ ] Only 80 and 443 published; database and gateway internal
-- [ ] `.env.example` lists every required variable with no values
-- [ ] Runbook commands match the Compose files exactly
+- [x] Only 80 and 443 published; database and gateway internal (static test `tests/test_deployment.py`, 27 Oct 2026; not yet confirmed by Compose itself)
+- [x] `.env.example` lists every required variable with no values (static test against every `${VAR}` in both Compose files)
+- [x] Runbook commands match the Compose files exactly (static test: every `docker compose` line uses both files, names a defined service, never removes volumes; referenced files exist)
 
 **Verification:**
-- [ ] **Human-run** `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config`; review against the TRD
+- [ ] **Human-run** `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config`: **not run** (no Docker in the overnight run). Caddyfile syntax (`format filter` / `wrap json`) and `ports: !reset []` (Compose 2.24.4+) are unverified until this runs
+- [x] Review against the TRD §8 and NFR-1/NFR-4 (static, by the agent)
 
 **Dependencies:** None (start early)
-**Files:** `infrastructure/compose.https.yaml`, `infrastructure/Caddyfile`, `infrastructure/.env.example`, `infrastructure/backup.sh`, `docs/DEPLOYMENT.md` (all new)
+**Files:** `infrastructure/compose.https.yaml`, `infrastructure/Caddyfile`, `infrastructure/.env.example`, `infrastructure/backup.sh`, `docs/DEPLOYMENT.md`, `tests/test_deployment.py` (all new)
 **Scope:** M
 
 ## T20: Locked Linux requirements for the image

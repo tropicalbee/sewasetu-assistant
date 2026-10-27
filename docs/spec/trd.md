@@ -292,7 +292,7 @@ commands and reviews output.
 | Part | Requirement |
 |---|---|
 | Target | Local stack only; the harness refuses non-loopback URLs and databases without the synthetic marker (same guard as the scripted runner) |
-| Sign-in | Real OAuth flow over HTTP: register, authorize, mobile, read OTP from the gateway as the department, consent, code exchange with PKCE. Officer: username and password. No test-only token issuance in the server |
+| Sign-in | Real OAuth flow over HTTP: register, authorize, mobile, read the OTP from the Simulated SMS panel on the sign-in page (D1; the harness never holds the department password), consent, code exchange with PKCE. Officer: username and password. No test-only token issuance in the server |
 | Assistant under test | Claude Code in print mode, small model, per-reply turn cap, MCP config with exactly one role endpoint and a Bearer header, only that server's tools allowed |
 | Persona simulator | A second Claude Code call with the persona card and no tools; it speaks as the persona and declares when finished |
 | Upload | When a tool result contains an upload link, the harness uploads the persona's synthetic proof file to it (Route B), as the citizen would |

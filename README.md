@@ -189,6 +189,10 @@ Development runners, tests, database snapshots and the SMS simulator are exclude
 
 ## Deployment gates
 
+The VM deployment (HTTPS through Caddy, secrets, first start, backups, restore
+drill, updates, rollback) is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md); it has
+not been executed yet.
+
 `infrastructure/compose.yaml` uses repository-root build contexts and packaged
 entry points. It requires private `DB_PASSWORD`, `ADMIN_PASSWORD`, `SECRET_KEY`
 and the canonical `PUBLIC_BASE_URL`. Its default Compose project name preserves

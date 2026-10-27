@@ -12,6 +12,10 @@ still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| `python -m pytest -q --tb=short -p no:cacheprovider` (27 Oct 2026, overnight T14-T16, T18, T19 after review fixes) | 579 passed, 1 skipped in 122.82s; one Starlette WSGI deprecation warning. The skip is the housekeeping symlink test: this Windows account cannot create symlinks |
+| `python -m evaluations` (27 Oct 2026, overnight, final) | 61 passed (it runs `tests/test_evals.py`, which now includes the dashboard v2 tests); `latest.json` republished, timestamp only changed |
+| `python -m compileall -q src services evaluations tests` (27 Oct, overnight, final) | Exit 0 |
+| Per task, overnight (27 Oct): T18 384 passed / 1 skipped; T19 394 / 1; T14 487 / 1; T15 539 passed, 1 failed (a test bug, fixed; module re-run 146 passed); T16 556 / 1. Compile exit 0 and `python -m evaluations` passing after each | See "Overnight run" below |
 | 320 px admin case page, Playwright MCP on static renders (27 Oct 2026, T10) | Pass: no horizontal scroll; rule checks wrap with hanging indent; symbols and text visible; open and past-limit cases |
 | `python -m pytest -q --tb=short` (27 Oct 2026, Phase 3 T9-T10 after review fixes) | 368 passed in 85.99s; one Starlette WSGI deprecation warning |
 | `python -m evaluations` (27 Oct 2026, Phase 3) | 44 passed; report published |
@@ -31,6 +35,52 @@ still outstanding (see below).
 | `pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist/final .` (13 Oct) | sevasetu 0.1.0 wheel built; not rebuilt since |
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
+
+## Overnight run (27 October 2026, uncommitted)
+
+Owner-authorised run of T18, T19, T14 (offline parts), T15 and T16 without
+pausing between tasks. No Git writes, Docker, servers, browser, network, package
+installs or model spend.
+
+| Task | Change | Not run |
+|---|---|---|
+| T18 (D11) | `jobs/housekeeping.py`: OTPs, OAuth requests and codes after 24 h; refresh rows 30 days after expiry or revocation; counters after 7 days; document rows 24 h after expiry, with their file only if it has an opaque proof name, lies directly in `UPLOAD_DIR` (real path, no symlink) and no application or remaining document names it. Rows are kept when the upload directory is missing. Runs after deemed approval, in its own `try`; logs counts only. The Compose scheduler now gets `UPLOAD_DIR` and the uploads volume | Symlink test (skipped here); scheduler on PostgreSQL in Compose |
+| T19 (D8) | `compose.https.yaml` (Caddy only on 80/443, app port reset, Caddy at a fixed address that is the app's only trusted proxy, explicit `SMS_SIMULATED`), `Caddyfile` (HSTS, upload tickets and Referer removed from the access log), `.env.example`, `backup.sh` (dump and upload archive, 7 days, optional `age` encryption), `docs/DEPLOYMENT.md` | `docker compose ... config` (human-run); every runbook command; Caddyfile syntax; `!reset` needs Compose 2.24.4+ |
+| T14 | `evaluations/model/`: OAuth sign-in helper (OTP from the Simulated SMS panel), guards (loopback target matching the advertised issuer, `sewasetu_eval_*` database with only synthetic mobiles, the app's sign-ins visible in that database), runner, Claude Code adapter, CLI requiring `--approve-model-spend`; `model_report.py` validates and writes report v2 | Live P1 run, cost and turns; `--max-turns` is not listed by `claude --help` 2.1.310 |
+| T15 | 13 model personas (P1-P10, O1-O3) with per-run synthetic mobiles and accounts, insert-only fixtures and 27 deterministic checks; a silent assistant fails every persona | Fixtures and checks on PostgreSQL |
+| T16 | `/eval-dashboard` shows both suites with separate pass rates, people with per-run results, conversations, checks, findings and method; invalid or missing reports show nothing from the file; each file is validated once per version | 320 px and keyboard check in a browser |
+
+Review (fresh context, both agents ran on 27 Oct): the code reviewer requested
+changes (4 Important, no Critical); the security auditor found no Critical or
+High, 3 Medium, 4 Low. Fixed, each with a regression test:
+
+- The harness defaulted to `127.0.0.1` while the stack's issuer is `localhost`, so every sign-in would fail. It now defaults to `localhost` and checks the advertised issuer.
+- Nothing proved the app wrote to the checked database. Each sign-in must now appear in it, or the suite stops.
+- The OTP/password check failed correct answers (status-page help, "PIN code").
+- The restore-drill file counts could never match.
+- The public dashboard re-validated up to 2 MB per request. It is now cached per file version, and `RecursionError` is handled.
+- Backups hold the signing key unencrypted. `age` encryption was added, with runbook warnings.
+- Redaction hid application numbers and missed spaced or `+91` phone numbers.
+- Word checks matched inside other words.
+- Process timeouts were recorded as the wrong failure.
+- An authorize error redirect was followed off the target.
+- The assistant inherited the repository's `CLAUDE.md`; it now runs in a private working directory.
+- The SMS check did not wait for messages in transit.
+- The runbook gained a note on the `172.31.0.0/16` (AWS) subnet.
+
+Open, not changed:
+
+- Caddy's error log and Flask's default exception log can still record an upload path.
+- Proofs held only in a browser session, or saved before a failed ticket transaction, are never swept.
+- Rotating the signing key is not scripted.
+- Housekeeping deletes a document row before its file, so a failed removal leaves an untracked file. Its `LIKE` reference check scans `applications`.
+- The 10-minute run limit is checked between model calls, so a run can exceed it by up to one 300 s call.
+- The base `compose.yaml` still publishes 8000 on all interfaces; the HTTPS override removes it.
+- No compose file exists for the evaluation stack.
+
+TDD note: the v2 validator was written before its tests, and the T15 tests were
+written first but not run red before the code. Every other slice was seen to
+fail first.
 
 ## Phase 3 officer help (27 October 2026, uncommitted)
 
@@ -172,6 +222,8 @@ No files were deleted during restructuring.
 
 ## Not yet verified
 
+- HTTPS override, Caddy, backups, restore drill and the runbook (T19, human-run)
+- Model-conversation harness against a live stack, and the dashboard in a browser at 320 px (T14-T16)
 - Container build and startup, including the non-root images and healthchecks
 - PostgreSQL integration gates, migrations 001-006 and seed-scale behavior
 - External MCP clients completing the OAuth sign-in for both roles

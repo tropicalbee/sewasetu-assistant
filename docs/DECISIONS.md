@@ -72,3 +72,52 @@
   portal to all granted blocks. An officer holding a non-pilot block can
   therefore see a number on the page that the tool only counts. The `passed`
   values always agree.
+- **Housekeeping removes only what a record names (D11, 27 Oct 2026).** Proof
+  files are deleted only through an expired `mcp_documents` row, and only if
+  the file has save_proof's opaque name, sits directly in `UPLOAD_DIR` after
+  resolving its real path, is not a symlink, and no application or remaining
+  document names it by path or file name. A directory sweep would also catch
+  files abandoned in browser sessions, but deletes on weaker ownership evidence.
+  It is left open. If the upload directory is missing, the rows are kept
+  rather than orphaning files. Housekeeping runs after deemed approval and
+  fails on its own: a housekeeping fault never repeats or blocks deemed
+  approval.
+- **One trusted proxy address (D8).** The HTTPS override pins the Compose
+  network and gives Caddy a fixed address outside the dynamic range. The app
+  then trusts `X-Forwarded-For` from that address only, rather than from a
+  range other containers could also hold. The cost is a subnet that must not
+  overlap the VM's network; AWS default VPCs do. `SMS_SIMULATED` must be set
+  explicitly, so a deployment cannot fall into or out of the tester panel by
+  default.
+- **Backups are encrypted with the owner's key when one is set.** A dump holds
+  the token-signing key, so a leaked copy could mint assistant tokens. The
+  script encrypts with `age` if `BACKUP_AGE_RECIPIENT` is set; the private key
+  never reaches the VM. Encryption is opt-in only because the tool must be
+  installed on the VM first. The runbook forbids copying unencrypted files off
+  the VM.
+- **The model harness signs in the way testers do (D1, D7).** The harness reads
+  citizen OTPs from the Simulated SMS panel instead of the department's
+  gateway console, so it never holds the department password. trd.md §9.2 is
+  updated to match. The harness refuses to start unless all of these hold:
+  - the target is loopback and equals the stack's advertised OAuth issuer;
+  - the database is a `sewasetu_eval_*` database holding only `600000xxxx`
+    mobiles (no supplied seed mobile has that prefix);
+  - the planned numbers are unused;
+  - each sign-in is visible in that database, which proves the app under test
+    writes there.
+- **Each run gets its own synthetic identities.** Three runs per persona on one
+  database would otherwise trip the one-application rules and fail for the
+  wrong reason. Mobiles, bank accounts and fixture numbers are therefore
+  derived from the persona, run and slot. Persona cards hold machine-readable
+  `checks` with the values they require, and the packaged validator refuses a
+  pass that lacks any of them. Word checks (`required_words`) are
+  deterministic whole-word matches, but they remain a heuristic for "explained
+  the rule". The OTP/password check counts only requests aimed at the
+  assistant, not explanations of where to type a code on the portal.
+- **The report validator lives in the package, not in the harness.** The public
+  dashboard re-validates both reports, so `model_report.py` ships in `src`. It
+  rejects bearer tokens, signed tokens, upload tickets, OTP texts, document
+  paths and non-synthetic phone numbers (including spaced and `+91` forms).
+  Tool arguments are published only in the harness's redacted form. Each file
+  is validated once per version (path, modification time, size), because the
+  page is public and unthrottled.

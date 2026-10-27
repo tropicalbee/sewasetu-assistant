@@ -112,7 +112,7 @@ spending on model evaluations.
 ### Phase 5: Model evaluations and dashboard (P1)
 
 - [ ] T14: Harness: real OAuth sign-in, one persona (P1), report v2
-- [ ] T15: Persona suite P1-P10, O1-O3 with fixtures and checks
+- [x] T15: Persona suite P1-P10, O1-O3 with fixtures and checks (offline; PostgreSQL not run)
 - [ ] T16: `/eval-dashboard` v2
 - [ ] T17: Run three times per persona, fix findings, re-run, record
 
@@ -121,7 +121,7 @@ truthfully; full suite passes.
 
 ### Phase 6: Production hardening and deployment (P0/P1)
 
-- [ ] T18: Daily housekeeping of expired secrets and unsubmitted proof files (D11)
+- [x] T18: Daily housekeeping of expired secrets and unsubmitted proof files (D11)
 - [ ] T19: Deployment files: Caddy override, `.env.example`, runbook with backups (D8)
 - [ ] T20: Hash-locked Linux requirements used by the image (D14)
 - [ ] T21: VM deployment, public smoke test, Director's scenario on the public URL (owner-run)

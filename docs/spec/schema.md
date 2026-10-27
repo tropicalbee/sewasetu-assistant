@@ -266,6 +266,16 @@ the person. All values are invented.
 | `facts` | object | new | Synthetic details the persona may reveal: DOB, bank account, IFSC, helper relationship, mobile from a reserved synthetic range |
 | `opening_line` | string | new | First message |
 | `fixtures` | object | new | Records that must exist before the run (for example a counter application for P8, an old pending case for O3) |
+| `checks` | object | new | Check name to required value (bool or int). The validator refuses a passed run unless it carries exactly these checks with these expected values |
+| `required_words` | string[][] | new | Only with the `assistant_mentioned_required_words` check: each group needs one of its words in the assistant's text |
+
+`facts` holds no mobile or bank account: the harness fills in per-run synthetic
+values (`evaluations/model/fixtures.py`), so three runs on one evaluation
+database never collide on the one-application rules.
+
+Cards without `suites` are scripted personas (unchanged); model personas carry
+`"suites": ["model"]`. Synthetic mobiles are `600000xxxx`: no supplied seed
+mobile starts with `600000` (two start with `60000`).
 
 ### 8.2 Model conversation report (version 2)
 
@@ -277,6 +287,7 @@ Written by the harness, validated before the dashboard shows it. Version 1
   "version": 2,
   "kind": "model-conversation",
   "synthetic_only": true,
+  "synthetic_database_verified": true,
   "generated_at": "2026-10-28T10:00:00+00:00",
   "commit": "abc1234",
   "client": {"name": "Claude Code", "version": "<from --version>"},
@@ -318,4 +329,12 @@ Validation rules:
   upload-link tickets, OTP messages, document paths, and any 10-digit number
   outside the synthetic mobile range.
 - The report must come from a database carrying the synthetic marker; the
-  harness records that check.
+  harness records that check as `synthetic_database_verified` (marker: database
+  name `sewasetu_eval_*` and no application outside the synthetic mobile range).
+- Tool-call arguments are published only as the harness's redaction produces
+  them (markers such as `synthetic_date_of_birth`, block names, enumerations,
+  booleans and small integers).
+- Each persona that ran has runs `1..runs_per_persona` exactly once; `error` runs
+  carry `run_did_not_complete`, `timeout` or `sign_in_failed`.
+- Published at `MODEL_EVALUATION_REPORT_PATH`, default `model-latest.json` next
+  to the scripted report.
