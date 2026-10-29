@@ -248,11 +248,11 @@ protected-resource documents, 401 with `WWW-Authenticate` on both MCP endpoints,
 the non-root user.
 
 **Acceptance criteria:**
-- [ ] All services healthy; smoke script passes against `http://localhost:8000`
-- [ ] Scheduler log shows the start-up run (700 seed PENDING become DEEMED_APPROVED)
+- [x] All services healthy; smoke script passes against `http://localhost:8000`
+- [x] Scheduler log shows the start-up run (700 seed PENDING become DEEMED_APPROVED)
 
 **Verification:**
-- [ ] **Human-run** `docker compose ... up -d --build`, `ps`, `logs`; smoke script output recorded
+- [x] **Human-run** `docker compose ... up -d --build`, `ps`, `logs`; smoke script output recorded
 
 **Dependencies:** T11, Checkpoint 2
 **Files:** `infrastructure/smoke.py` (new), `infrastructure/compose.yaml` (environment entries only), `docs/STATUS.md`

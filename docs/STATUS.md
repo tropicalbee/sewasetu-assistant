@@ -6,13 +6,14 @@ original portal URLs, OAuth/MCP contracts and pension policy are unchanged;
 rules the Director's note requires have been added on top (see
 [DECISIONS](DECISIONS.md)). Local functionality is verified against synthetic
 SQLite fixtures, and the schema, seed, migrations and concurrency gates on
-PostgreSQL 15 (T11, 30 Oct). Container stack, real-client and deployment checks
-are still outstanding (see below).
+PostgreSQL 15 (T11, 30 Oct), and the local Compose stack with smoke checks (T12,
+30 Oct). Real-client and deployment checks are still outstanding (see below).
 
 ## Verified results
 
 | Check | Result |
 |---|---|
+| Local Compose stack, `SMS_SIMULATED=true` (30 Oct 2026, T12) | All services up and healthy; `smoke.py` 7 checks, 0 failed; scheduler start-up run deemed 700 PENDING approved; web proof upload written by the non-root user; see T12 below |
 | `pytest tests/integration/postgres.py -v` on PostgreSQL 15, empty `sewasetu_eval_t11_gates_2` (30 Oct 2026, T11) | 7 passed in 5.76s, including the T3 signing-key gate and the new two-mobile beneficiary gate. The first run (`sewasetu_eval_t11_gates`) had 4 passed, 2 failed: a test-data bug, see T11 below |
 | Fresh and upgrade schema on PostgreSQL 15 (30 Oct 2026, T11) | Both load without error; migrations 001-006 apply in order with `ON_ERROR_STOP`; the two schemas' 139 columns, indexes and constraints and every §6 seed fact are identical |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (27 Oct 2026, overnight T14-T16, T18, T19 after review fixes) | 579 passed, 1 skipped in 122.82s; one Starlette WSGI deprecation warning. The skip is the housekeeping symlink test: this Windows account cannot create symlinks |
@@ -39,17 +40,42 @@ are still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## T12 preparation and open-item fixes (27 October 2026, uncommitted; no containers run)
+## T12 results (30 October 2026, uncommitted)
+
+Owner-approved Docker run: `docker compose -p sewasetu-t12 --env-file
+local-data/t12/t12.env -f infrastructure/compose.yaml up -d --build`, a new
+project with new volumes (`sewasetu-t12_pgdata`, `_uploads`, `_applogs`),
+`SMS_SIMULATED=true`, cutoff `2026-10-01 00:00`, random throwaway secrets in the
+git-ignored env file. Outputs are in `local-data/t12/`.
+
+| Check | Result |
+|---|---|
+| Build and start | Exit 0. Build warnings only: one PyPI download retried and succeeded; pip-as-root and high-UID `useradd` notices |
+| Services | db healthy, app healthy (image healthcheck), scheduler and smsgw up. db became healthy after the seed load finished, then app and scheduler started |
+| Scheduler start-up run | `deemed_approval_completed count=700`, then `housekeeping_completed` with all counts 0. Database: PENDING 0, DEEMED_APPROVED 9,700 (was 9,000); 9,700 `DEEMED_APPROVED` audit rows by `system:rtps-cron` |
+| `infrastructure/smoke.py http://localhost:8000` | 7 checks, 0 failed: healthz, metadata issuer, both protected-resource documents, both 401 Bearer challenges, dashboard 200 |
+| Bindings | `127.0.0.1:8000` and `[::1]:8000` both return `{"status":"ok"}`; this machine's LAN address refuses port 8000 |
+| Web proof upload (`local-data/t12/upload_check.py`, synthetic mobile 9801200001 absent from the seed) | Captcha, OTP request, OTP read from the simulated SMS panel, OTP accepted, PDF uploaded, redirected to the declaration. Stopped before submission: no application created. The file is written by uid 10001 (`sevasetu`) under an opaque name |
+| Logs (814 lines, all services) | No error, exception or traceback; no OTP text or 6-digit code in the app or gateway logs |
+
+Found, not changed: the SMS simulator's access log records full mobile numbers
+(`GET /api/messages?to=...`). The simulator is internal to test deployments;
+it is noted for the deployment review.
+
+Not run in T12: submission and officer decision through the stack (T13), HTTPS
+override (T19).
+
+## T12 preparation and open-item fixes (27 October 2026)
 
 - `infrastructure/smoke.py`: stdlib-only, read-only checks (health, OAuth metadata, both protected-resource documents, 401 challenges, dashboard; for HTTPS also redirect, HSTS and port 8000 closed). Tested against a real loopback server on the SQLite fixture (`tests/test_smoke.py`)
-- `compose.yaml`: app on `127.0.0.1` and `[::1]` port 8000 only; passes `SMS_SIMULATED` (default `false`) and the cutoff; db `start_period` 300 s. The `[::1]` binding is unverified on Docker Desktop (T12)
+- `compose.yaml`: app on `127.0.0.1` and `[::1]` port 8000 only; passes `SMS_SIMULATED` (default `false`) and the cutoff; db `start_period` 300 s. The `[::1]` binding works on Docker Desktop (T12, 30 Oct)
 - `compose.eval.yaml` + `docs/EVALUATION-STACK.md`: synthetic `sewasetu_eval_local` database without seed, gateway on `127.0.0.1:8025` for the harness's SMS check, scheduler not started, issuer and blocks fixed
 - Housekeeping removes a proof before its row; a failed removal keeps the row for the next run
 - Flask's unhandled-error log replaces the upload ticket with `REDACTED`
 - Fresh-context code review: no Critical; 2 Important (stale docs; IPv6 loopback) and the suggestions fixed with tests
 - Full suite 602 passed, 1 skipped (195.10 s); compile exit 0; `python -m evaluations` 61 passed
 
-## T11 results (30 October 2026, uncommitted)
+## T11 results (30 October 2026)
 
 Owner-approved Docker run: Compose project `sewasetu-verify`, only `db` and
 `db_upgrade` started, new volumes `sewasetu-verify_pgdata` and
@@ -276,7 +302,7 @@ No files were deleted during restructuring.
 
 - HTTPS override, Caddy, backups, restore drill and the runbook (T19, human-run)
 - Model-conversation harness against a live stack, and the dashboard in a browser at 320 px (T14-T16)
-- Container build and startup, including the non-root images and healthchecks
+- Container build and startup on the deployment VM (verified locally on Docker Desktop in T12)
 - Seed-scale behavior of the running app on PostgreSQL (schema, seed, migrations and gates verified in T11)
 - External MCP clients completing the OAuth sign-in for both roles
 - Real-model persona evaluations
