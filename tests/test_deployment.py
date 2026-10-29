@@ -61,7 +61,7 @@ def test_https_override_requires_a_public_https_url_and_explicit_sms_mode():
 
 def compose_variables():
     found = set()
-    for name in ("compose.yaml", "compose.https.yaml"):
+    for name in ("compose.yaml", "compose.https.yaml", "compose.eval.yaml"):
         found |= set(re.findall(r"\$\{([A-Z_][A-Z0-9_]*)", read(INFRA / name)))
     return found
 
@@ -150,3 +150,53 @@ def test_restore_drill_counts_files_the_same_way_on_both_sides():
 
 def test_runbook_warns_about_the_fixed_compose_subnet():
     assert "172.31.0.0/16" in runbook() and "172.31.0.0/16" in read(INFRA / "compose.https.yaml")
+
+
+def test_local_app_port_is_loopback_only_and_passes_the_sms_mode():
+    app = services(read(INFRA / "compose.yaml"))["app"]
+    # Both loopbacks: on Windows, localhost resolves to ::1 first.
+    assert published_ports(app) == ["127.0.0.1:8000:8000", "[::1]:8000:8000"]
+    # Off unless asked for; config.py refuses simulated mode without the cutoff.
+    assert "SMS_SIMULATED: ${SMS_SIMULATED:-false}" in app
+    assert "SMS_SIMULATED_IMPORTED_BEFORE: ${SMS_SIMULATED_IMPORTED_BEFORE:-}" in app
+
+
+EVAL = "-p sewasetu-eval -f infrastructure/compose.yaml -f infrastructure/compose.eval.yaml"
+
+
+def test_evaluation_stack_uses_its_own_project_and_a_marked_empty_database():
+    text = read(INFRA / "compose.eval.yaml")
+    # Without -p and COMPOSE_PROJECT_NAME, this name keeps it off the handout's volumes.
+    assert re.search(r"^name: sewasetu-eval$", text, flags=re.M)
+    blocks = services(text)
+    names = set(re.findall(r"(?:POSTGRES_DB|PGDATABASE): (\S+)", text))
+    assert len(names) == 1 and re.fullmatch(r"sewasetu_eval_[a-z0-9_]+", names.pop())
+    for name in ("app", "scheduler"):
+        assert "PGDATABASE:" in blocks[name], name
+    assert "POSTGRES_DB:" in blocks["db"]
+    # The seed's init-script slot is replaced by a file that loads nothing.
+    mount = re.search(r"- (\S+):/docker-entrypoint-initdb\.d/02-seed\.sql:ro", blocks["db"])
+    empty = (INFRA / mount.group(1)).read_text(encoding="utf-8")
+    assert not re.search(r"\b(COPY|INSERT|UPDATE|DELETE|CREATE|DROP)\b", empty, flags=re.I)
+
+
+def test_evaluation_stack_is_loopback_simulated_and_runs_no_scheduler():
+    blocks = services(read(INFRA / "compose.eval.yaml"))
+    assert published_ports(blocks["db"]) == ["127.0.0.1:55433:5432"]
+    # The harness checks the "application received" SMS on the gateway (evaluations.model --sms-gateway-url).
+    assert published_ports(blocks["smsgw"]) == ["127.0.0.1:8025:8025"]
+    assert 'SMS_SIMULATED: "true"' in blocks["app"]
+    assert 'SMS_SIMULATED_IMPORTED_BEFORE: "2026-10-01 00:00"' in blocks["app"]
+    # Fixed, so a deployment infrastructure/.env cannot point the harness's issuer or blocks elsewhere.
+    assert "PUBLIC_BASE_URL: http://localhost:8000" in blocks["app"]
+    assert "MCP_ENABLED_BLOCKS: Sonari,Rajapara" in blocks["app"]
+    # A daily run would deem-approve fixture cases (O3's 16-day-old case) mid-suite.
+    assert re.search(r"\n    profiles: \[\S+\]", blocks["scheduler"])
+
+
+def test_evaluation_stack_is_documented_with_its_project_name():
+    text = read(ROOT / "docs" / "EVALUATION-STACK.md")
+    commands = re.findall(r"^\s*docker compose .*$", text, flags=re.M)
+    assert commands and all(EVAL in command for command in commands)
+    assert not [c for c in commands if re.search(r"\b(down|rm)\b.*(-v|--volumes)\b", c)]
+    assert "SEWASETU_EVAL_DATABASE_URL" in text and "127.0.0.1:55433" in text

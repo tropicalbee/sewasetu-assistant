@@ -187,3 +187,20 @@ def test_upload_instructions_offer_the_direct_route(portal_db):
     assert "Do not search for files" in instructions
     assert "citizen_preview_application with the same document_id" in instructions
     assert "OTP" in instructions
+
+
+def test_unexpected_error_log_never_records_the_ticket(link, monkeypatch, caplog):
+    _, path = link
+    ticket = path.rsplit("/", 1)[1]
+
+    def broken(document):
+        raise RuntimeError("synthetic storage fault")
+
+    monkeypatch.setattr(documents, "save_proof", broken)
+    monkeypatch.setitem(web_app.config, "PROPAGATE_EXCEPTIONS", False)
+    with caplog.at_level("ERROR"):
+        response = direct_upload(path, valid_pdf())
+    assert response.status_code == 500
+    # The path is the credential; the fault itself stays diagnosable.
+    assert ticket not in caplog.text
+    assert "/agent-upload/REDACTED [POST]" in caplog.text and "synthetic storage fault" in caplog.text

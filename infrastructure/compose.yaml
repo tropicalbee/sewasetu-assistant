@@ -19,15 +19,19 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 60s
+      # The first start loads the 100,000-row seed before the server takes TCP connections.
+      start_period: 300s
 
   app:
     build:
       context: ..
       dockerfile: infrastructure/docker/portal.Dockerfile
     restart: unless-stopped
+    # This machine only, on both loopbacks (Windows resolves localhost to ::1 first);
+    # compose.https.yaml removes both and publishes Caddy instead.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+      - "[::1]:8000:8000"
     environment:
       TZ: Asia/Kolkata
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
@@ -48,6 +52,9 @@ services:
       # the address at which people reach this portal; stamped into sign-in tokens and
       # discovery documents, so it must be the public one when deployed
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      # Test deployments only (D1): testers see their own OTP messages; needs the cutoff.
+      SMS_SIMULATED: ${SMS_SIMULATED:-false}
+      SMS_SIMULATED_IMPORTED_BEFORE: ${SMS_SIMULATED_IMPORTED_BEFORE:-}
     depends_on:
       db:
         condition: service_healthy

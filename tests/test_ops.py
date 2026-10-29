@@ -1,4 +1,5 @@
 """Operational readiness that can be checked without starting containers."""
+import re
 from pathlib import Path
 
 from sevasetu.database import connection
@@ -49,3 +50,5 @@ def test_database_is_healthy_only_after_first_start_initialisation():
     compose = (ROOT / "infrastructure/compose.yaml").read_text(encoding="utf-8")
     probe = next(line for line in compose.splitlines() if "pg_isready" in line)
     assert "-h 127.0.0.1" in probe
+    # The 100,000-row seed must load before the probe's failures start to count.
+    assert re.search(r"start_period: (\d+)s", compose) and int(re.search(r"start_period: (\d+)s", compose).group(1)) >= 300

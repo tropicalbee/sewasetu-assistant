@@ -196,7 +196,11 @@ not been executed yet.
 `infrastructure/compose.yaml` uses repository-root build contexts and packaged
 entry points. It requires private `DB_PASSWORD`, `ADMIN_PASSWORD`, `SECRET_KEY`
 and the canonical `PUBLIC_BASE_URL`. Its default Compose project name preserves
-the original named-volume prefix. Logs go to standard output; disable proxy access
+the original named-volume prefix. It publishes the portal on `127.0.0.1:8000`
+only; `SMS_SIMULATED` defaults to `false`. `infrastructure/smoke.py <base URL>`
+runs read-only checks against a running stack (standard library only), and
+[docs/EVALUATION-STACK.md](docs/EVALUATION-STACK.md) describes the separate
+synthetic stack for model evaluations. Logs go to standard output; disable proxy access
 logging for OAuth codes and upload-ticket URLs. Containers run as unprivileged
 users and restart unless stopped; the portal starts after PostgreSQL reports
 ready, and `/healthz` reports `ok` or `unavailable` (HTTP 503) without details.

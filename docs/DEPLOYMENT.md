@@ -8,7 +8,7 @@
 | Status | Written 27 Oct 2026; **not yet executed**. The Compose files have not been checked with `docker compose config`; see [STATUS](STATUS.md) |
 
 Every Compose command uses both files, in this order. A command without the
-override would publish port 8000 and start no TLS proxy.
+override would publish port 8000 on the VM's loopback only and start no TLS proxy.
 
 ## What runs where
 
@@ -144,7 +144,14 @@ docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.ya
 
 ## 6. Smoke checks
 
-From a machine outside the VM:
+From a machine outside the VM, with a checkout of the repository and Python 3.10
+or later (standard library only, read-only):
+
+```sh
+python3 infrastructure/smoke.py https://<site>
+```
+
+It runs every check below and exits non-zero if any fails. The same checks by hand:
 
 ```sh
 curl -sS https://<site>/healthz

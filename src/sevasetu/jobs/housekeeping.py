@@ -27,7 +27,6 @@ def run_once(*, clock=datetime.now, connection_factory=None, upload_dir=None) ->
     now = clock()
     root = upload_dir or portal.UPLOAD_DIR
     counts = {}
-    removable = []
     with transaction(connection_factory) as (_, cur):
         for name, sql, cutoff in (
                 ("otps", "DELETE FROM otps WHERE created_at < %s", now - SECRET_RETENTION),
@@ -40,43 +39,54 @@ def run_once(*, clock=datetime.now, connection_factory=None, upload_dir=None) ->
             cur.execute(sql, (cutoff,) * sql.count("%s"))
             counts[name] = cur.rowcount
         if os.path.isdir(root):
-            counts["documents"] = _expire_documents(cur, now - DOCUMENT_RETENTION, removable)
+            counts["documents"], counts["proof_files"] = _expire_documents(cur, now - DOCUMENT_RETENTION, root)
         else:
             # Without the upload volume the files cannot be reached; keep the rows
             # so a correctly mounted run can still remove them.
             logger.warning("housekeeping_upload_dir_missing")
-            counts["documents"] = 0
-    # Files go only after the rows are gone, and only through the guards.
-    counts["proof_files"] = sum(_remove_proof(path, root) for path in removable)
+            counts["documents"] = counts["proof_files"] = 0
     logger.info("housekeeping_completed " + " ".join("%s=%d" % item for item in counts.items()))
     return counts
 
 
-def _expire_documents(cur, cutoff, removable):
+def _expire_documents(cur, cutoff, root):
+    """Remove expired document rows and their unsubmitted proofs; return (rows, files).
+
+    Each file goes before its row: if the file cannot be removed, the row stays
+    and the next daily run tries again, so no proof is left untracked. A file
+    already gone (a removal whose commit failed) no longer holds its row back.
+    """
     cur.execute("SELECT document_id, doc_path FROM mcp_documents WHERE expires_at < %s FOR UPDATE", (cutoff,))
-    rows = cur.fetchall()
-    if not rows:
-        return 0
-    cur.execute("DELETE FROM mcp_documents WHERE document_id IN %s", (tuple(row[0] for row in rows),))
-    for _, path in rows:
-        if path and not _still_referenced(cur, path):
-            removable.append(path)
-    return len(rows)
+    expired, files = [], 0
+    for document_id, path in cur.fetchall():
+        if path and not _still_referenced(cur, path, cutoff):
+            removed = _remove_proof(path, root)
+            if removed is None:
+                continue
+            files += removed
+        expired.append(document_id)
+    if expired:
+        cur.execute("DELETE FROM mcp_documents WHERE document_id IN %s", (tuple(expired),))
+    return len(expired), files
 
 
-def _still_referenced(cur, path):
-    """An application or a remaining document names this file, by path or file name."""
+def _still_referenced(cur, path, cutoff):
+    """An application or a document that is not expiring names this file, by path or file name."""
     # A wildcard in an unexpected name only over-matches, which keeps the file.
     pattern = "%" + os.path.basename(path)
-    for table in ("applications", "mcp_documents"):
-        cur.execute("SELECT 1 FROM " + table + " WHERE doc_path = %s OR doc_path LIKE %s LIMIT 1", (path, pattern))
-        if cur.fetchone():
-            return True
-    return False
+    cur.execute("SELECT 1 FROM applications WHERE doc_path = %s OR doc_path LIKE %s LIMIT 1", (path, pattern))
+    if cur.fetchone():
+        return True
+    cur.execute("SELECT 1 FROM mcp_documents WHERE (doc_path = %s OR doc_path LIKE %s) AND expires_at >= %s LIMIT 1",
+                (path, pattern, cutoff))
+    return cur.fetchone() is not None
 
 
 def _remove_proof(path, root):
-    """Remove one stored proof only if it is an opaque proof file directly inside the upload directory."""
+    """Remove one stored proof only if it is an opaque proof file directly inside the upload directory.
+
+    Returns 1 when removed, 0 when there is nothing it may remove, None when removal failed.
+    """
     if not PROOF_NAME.fullmatch(os.path.basename(path)) or os.path.islink(path) or not os.path.isfile(path):
         logger.warning("housekeeping_proof_skipped")
         return 0
@@ -88,5 +98,5 @@ def _remove_proof(path, root):
         os.remove(real)
     except OSError:
         logger.error("housekeeping_proof_not_removed")
-        return 0
+        return None
     return 1

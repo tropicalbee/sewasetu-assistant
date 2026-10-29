@@ -1,0 +1,43 @@
+# Local model-evaluation stack (D7, trd.md section 9.2). Always used with the base file:
+#   docker compose -p sewasetu-eval -f infrastructure/compose.yaml -f infrastructure/compose.eval.yaml <command>
+# A fresh synthetic database: schema only, no supplied seed. See docs/EVALUATION-STACK.md.
+
+# Every documented command also passes -p sewasetu-eval, which outranks
+# COMPOSE_PROJECT_NAME (for example from infrastructure/.env); this name covers
+# an invocation without either, so it never lands on the handout's volumes.
+name: sewasetu-eval
+
+services:
+  db:
+    environment:
+      # The harness refuses any database not named sewasetu_eval_*.
+      POSTGRES_DB: sewasetu_eval_local
+    # The harness reads its checks here; this machine only.
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - ./eval-no-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+
+  app:
+    environment:
+      PGDATABASE: sewasetu_eval_local
+      # Fixed, so a deployment infrastructure/.env cannot move the issuer the harness
+      # checks (--base-url) or the pilot blocks the personas assume.
+      PUBLIC_BASE_URL: http://localhost:8000
+      MCP_ENABLED_BLOCKS: Sonari,Rajapara
+      # The harness reads citizen OTPs from the Simulated SMS panel. No seed is
+      # loaded, so no number counts as imported.
+      SMS_SIMULATED: "true"
+      SMS_SIMULATED_IMPORTED_BEFORE: "2026-10-01 00:00"
+
+  scheduler:
+    environment:
+      PGDATABASE: sewasetu_eval_local
+    # Not started with the stack: a daily run would deem-approve fixture cases
+    # (O3's 16-day-old case) in the middle of a suite.
+    profiles: [scheduler]
+
+  smsgw:
+    # The harness checks the "application received" SMS here; this machine only.
+    ports:
+      - "127.0.0.1:8025:8025"

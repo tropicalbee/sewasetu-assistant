@@ -1,4 +1,5 @@
 """Deterministic statutory scheduler checks; no real database or SMS calls."""
+import os
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -267,6 +268,48 @@ def test_housekeeping_keeps_document_rows_when_upload_dir_is_missing(portal_db):
     # Deleting the rows now would orphan files a correctly mounted run could still remove.
     assert portal_db.query("SELECT count(*) AS n FROM mcp_documents") == [{"n": 1}]
     assert counts["documents"] == 0
+
+
+def test_failed_proof_removal_keeps_its_row_for_the_next_run(portal_db, monkeypatch):
+    from sevasetu.jobs import housekeeping
+    stuck = stored_proof(upload_dir(), "e" * 32 + ".pdf")
+    other = stored_proof(upload_dir(), "f" * 32 + ".pdf")
+    insert_document("doc-stuck", stuck, 48)
+    insert_document("doc-other", other, 48)
+    real_remove = os.remove
+
+    def remove(path):
+        if os.path.basename(path) == stuck.name:
+            raise PermissionError(path)
+        real_remove(path)
+
+    monkeypatch.setattr(housekeeping.os, "remove", remove)
+    counts = run_housekeeping()
+    # Without its row the file would never be swept again.
+    assert portal_db.query("SELECT document_id FROM mcp_documents") == [{"document_id": "doc-stuck"}]
+    assert stuck.exists() and not other.exists()
+    assert counts["documents"] == 1 and counts["proof_files"] == 1
+    monkeypatch.setattr(housekeeping.os, "remove", real_remove)
+    counts = run_housekeeping()
+    assert portal_db.query("SELECT count(*) AS n FROM mcp_documents") == [{"n": 0}]
+    assert not stuck.exists() and counts["proof_files"] == 1
+
+
+def test_proof_already_gone_still_lets_its_row_go(portal_db):
+    insert_document("doc-gone", upload_dir() / ("9" * 32 + ".pdf"), 48)
+    upload_dir().mkdir(parents=True, exist_ok=True)
+    counts = run_housekeeping()
+    assert portal_db.query("SELECT count(*) AS n FROM mcp_documents") == [{"n": 0}]
+    assert counts["documents"] == 1 and counts["proof_files"] == 0
+
+
+def test_two_expired_documents_naming_one_proof_both_go(portal_db):
+    proof = stored_proof(upload_dir())
+    insert_document("doc-first", proof, 48)
+    insert_document("doc-second", proof, 30)
+    counts = run_housekeeping()
+    assert not proof.exists() and counts["proof_files"] == 1
+    assert portal_db.query("SELECT count(*) AS n FROM mcp_documents") == [{"n": 0}]
 
 
 def test_housekeeping_logs_counts_without_paths(portal_db, caplog):
