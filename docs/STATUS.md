@@ -5,13 +5,16 @@ infrastructure, development services and evaluations are kept separate. The
 original portal URLs, OAuth/MCP contracts and pension policy are unchanged;
 rules the Director's note requires have been added on top (see
 [DECISIONS](DECISIONS.md)). Local functionality is verified against synthetic
-SQLite fixtures; PostgreSQL, container, real-client and deployment checks are
-still outstanding (see below).
+SQLite fixtures, and the schema, seed, migrations and concurrency gates on
+PostgreSQL 15 (T11, 30 Oct). Container stack, real-client and deployment checks
+are still outstanding (see below).
 
 ## Verified results
 
 | Check | Result |
 |---|---|
+| `pytest tests/integration/postgres.py -v` on PostgreSQL 15, empty `sewasetu_eval_t11_gates_2` (30 Oct 2026, T11) | 7 passed in 5.76s, including the T3 signing-key gate and the new two-mobile beneficiary gate. The first run (`sewasetu_eval_t11_gates`) had 4 passed, 2 failed: a test-data bug, see T11 below |
+| Fresh and upgrade schema on PostgreSQL 15 (30 Oct 2026, T11) | Both load without error; migrations 001-006 apply in order with `ON_ERROR_STOP`; the two schemas' 139 columns, indexes and constraints and every §6 seed fact are identical |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (27 Oct 2026, overnight T14-T16, T18, T19 after review fixes) | 579 passed, 1 skipped in 122.82s; one Starlette WSGI deprecation warning. The skip is the housekeeping symlink test: this Windows account cannot create symlinks |
 | `python -m evaluations` (27 Oct 2026, overnight, final) | 61 passed (it runs `tests/test_evals.py`, which now includes the dashboard v2 tests); `latest.json` republished, timestamp only changed |
 | `python -m compileall -q src services evaluations tests` (27 Oct, overnight, final) | Exit 0 |
@@ -26,7 +29,7 @@ still outstanding (see below).
 | `python -m pytest -q --tb=short` (27 Oct 2026, Phase 1 T1-T5 after review fixes) | 286 passed in 69.88s; one Starlette WSGI deprecation warning; `evaluations/reports/latest.json` byte-identical before and after |
 | `python -m evaluations` (27 Oct 2026) | 44 passed; report published |
 | `python -m compileall -q src services evaluations tests` (27 Oct) | Exit 0 |
-| `pytest tests/integration/postgres.py --collect-only -q` (27 Oct) | 6 collected (adds the signing-key gate); not run, needs PostgreSQL (T11) |
+| `pytest tests/integration/postgres.py --collect-only -q` (27 Oct) | 6 collected (adds the signing-key gate); run in T11 (above) |
 | `python -m pytest -q --tb=short` (23 Oct 2026, after review fixes) | 275 passed in 104.39s; one Starlette WSGI deprecation warning |
 | `python -m pytest -q --tb=short` (13 Oct 2026, before this work) | 190 passed in 36.75s; same warning |
 | `python -m compileall -q src services evaluations tests` (13 Oct) | Exit 0 |
@@ -36,7 +39,38 @@ still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## T11 preparation (27 October 2026, uncommitted; PostgreSQL runs not yet done)
+## T12 preparation and open-item fixes (27 October 2026, uncommitted; no containers run)
+
+- `infrastructure/smoke.py`: stdlib-only, read-only checks (health, OAuth metadata, both protected-resource documents, 401 challenges, dashboard; for HTTPS also redirect, HSTS and port 8000 closed). Tested against a real loopback server on the SQLite fixture (`tests/test_smoke.py`)
+- `compose.yaml`: app on `127.0.0.1` and `[::1]` port 8000 only; passes `SMS_SIMULATED` (default `false`) and the cutoff; db `start_period` 300 s. The `[::1]` binding is unverified on Docker Desktop (T12)
+- `compose.eval.yaml` + `docs/EVALUATION-STACK.md`: synthetic `sewasetu_eval_local` database without seed, gateway on `127.0.0.1:8025` for the harness's SMS check, scheduler not started, issuer and blocks fixed
+- Housekeeping removes a proof before its row; a failed removal keeps the row for the next run
+- Flask's unhandled-error log replaces the upload ticket with `REDACTED`
+- Fresh-context code review: no Critical; 2 Important (stale docs; IPv6 loopback) and the suggestions fixed with tests
+- Full suite 602 passed, 1 skipped (195.10 s); compile exit 0; `python -m evaluations` 61 passed
+
+## T11 results (30 October 2026, uncommitted)
+
+Owner-approved Docker run: Compose project `sewasetu-verify`, only `db` and
+`db_upgrade` started, new volumes `sewasetu-verify_pgdata` and
+`sewasetu-verify_pgdata_upgrade`, `db` on `127.0.0.1:55432` only. No other
+project, volume or database was touched; nothing was removed. Outputs are in the
+git-ignored `local-data/t11/out/`.
+
+| Run | Result |
+|---|---|
+| Fresh: `database/schema.sql` + `database/seed/seed.sql` (init scripts) | Init log has no errors; healthy. `facts.sql`: every value in [schema.md](spec/schema.md) §6 matches (100,000 / 100,000 / 199,300 rows; statuses; blocks; dates; 3,083 under 60 with the same split; 0 duplicates; 16,576 bad IFSC, all `UTBI0PUR2819`; 300 non-ASCII names). `uq_app_application_no` exists from `schema.sql`; migration 006 then exits 0 with "already exists, skipping" |
+| Upgrade: handout `app/schema.sql` + `seed/seed.sql`, then 001-006 | Init log has no errors. All six migrations exit 0 under `ON_ERROR_STOP`; 002's grant revocation updates 0 rows (the seed has no refresh grants) |
+| Schema comparison | `fingerprint.sql` on both: 139 items each, `diff` empty. `facts.sql` output identical on both |
+| Gates, first run (`sewasetu_eval_t11_gates`) | 4 passed, 2 failed (officer race, web/MCP race). Cause: every gate submitted the same bank account and DOB, so after the first gate's PENDING application the later ones were correctly refused as `duplicate_beneficiary` (BR-7, added after the gates were written). Product code unchanged |
+| Fix in `tests/integration/postgres.py` | `_data()` takes a per-gate bank account. New gate: web (mobile A) and MCP (mobile B) race to submit the same person; exactly one application and one SUBMIT audit row, and the loser gets the beneficiary refusal. Different mobiles take different per-mobile locks, so only `active_beneficiary`'s per-account lock can serialise them. Not seen failing with the lock removed |
+| Gates, second run (`sewasetu_eval_t11_gates_2`) | 7 passed in 5.76s |
+| T9 rule checks on the seeded fresh db (`local-data/t11/rule_checks_pg.py`, read-only transaction) | Correct results for an under-60 Sonari case, a past-limit PENDING Rajapara case, an APPROVED Khelua case and a non-ASCII-name case. The seed has no duplicates, so the failed same-person and same-mobile paths, and the NULL ordering they use, were not exercised on PostgreSQL |
+| Full suite and compile after the gate fix | 602 passed, 1 skipped (symlink test) in 133.06s; compile exit 0 |
+
+Not run in T11: the app and scheduler containers (T12).
+
+### T11 preparation (27 October 2026)
 
 - Seed facts recomputed from the COPY data of `database/seed/seed.sql` with a
   stdlib script (kept outside the repository): every value in
@@ -88,13 +122,12 @@ High, 3 Medium, 4 Low. Fixed, each with a regression test:
 
 Open, not changed:
 
-- Caddy's error log and Flask's default exception log can still record an upload path.
+- Caddy's error log (`http.log.error`, for example on a 502) can still record an upload path; the access-log filter does not cover it. Flask's exception log is redacted (27 Oct, below).
 - Proofs held only in a browser session, or saved before a failed ticket transaction, are never swept.
 - Rotating the signing key is not scripted.
-- Housekeeping deletes a document row before its file, so a failed removal leaves an untracked file. Its `LIKE` reference check scans `applications`.
+- Housekeeping's `LIKE` reference check scans `applications` once per expired document (daily job; accepted). The row-before-file order is fixed (27 Oct, below).
 - The 10-minute run limit is checked between model calls, so a run can exceed it by up to one 300 s call.
-- The base `compose.yaml` still publishes 8000 on all interfaces; the HTTPS override removes it.
-- No compose file exists for the evaluation stack.
+- Fixed 27 Oct (below): the base `compose.yaml` publishing 8000 on all interfaces; no compose file for the evaluation stack.
 
 TDD note: the v2 validator was written before its tests, and the T15 tests were
 written first but not run red before the code. Every other slice was seen to
@@ -120,7 +153,8 @@ names.
 Accepted, not changed: the duplicate queries repeat the `active_beneficiary` /
 `active_application` predicates rather than sharing them (those take locks and
 `LIMIT 1`); NULL `submitted_at` ordering of named numbers differs between
-PostgreSQL and SQLite. Not run: the queries on PostgreSQL (T11).
+PostgreSQL and SQLite. Run on PostgreSQL in T11 against seed cases; the
+duplicate-found paths were not exercised there (the seed has no duplicates).
 
 320 px check (27 Oct, Playwright MCP, owner-approved for this check only): passed;
 T10 closed. Two case pages were rendered from the Flask test client on the
@@ -243,7 +277,7 @@ No files were deleted during restructuring.
 - HTTPS override, Caddy, backups, restore drill and the runbook (T19, human-run)
 - Model-conversation harness against a live stack, and the dashboard in a browser at 320 px (T14-T16)
 - Container build and startup, including the non-root images and healthchecks
-- PostgreSQL integration gates, migrations 001-006 and seed-scale behavior
+- Seed-scale behavior of the running app on PostgreSQL (schema, seed, migrations and gates verified in T11)
 - External MCP clients completing the OAuth sign-in for both roles
 - Real-model persona evaluations
 - Deployment, HTTPS, reverse-proxy address forwarding and messaging-gateway integration
