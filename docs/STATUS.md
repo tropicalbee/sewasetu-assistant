@@ -6,13 +6,15 @@ original portal URLs, OAuth/MCP contracts and pension policy are unchanged;
 rules the Director's note requires have been added on top (see
 [DECISIONS](DECISIONS.md)). Local functionality is verified against synthetic
 SQLite fixtures, and the schema, seed, migrations and concurrency gates on
-PostgreSQL 15 (T11, 30 Oct), and the local Compose stack with smoke checks (T12,
-30 Oct). Real-client and deployment checks are still outstanding (see below).
+PostgreSQL 15 (T11, 30 Oct), the local Compose stack with smoke checks (T12,
+30 Oct) and the Director's scenario with a real MCP client (T13, 30 Oct).
+Model-suite runs and deployment checks are still outstanding (see below).
 
 ## Verified results
 
 | Check | Result |
 |---|---|
+| Director's scenario with Claude Code on Haiku 5.5 against the local stack (30 Oct 2026, T13, owner-run) | P1 applied and O1 approved through both MCP endpoints with browser OAuth sign-in; database, audit, SMS and both portal pages agree; a citizen token is refused on `/mcp/officer`; see T13 below |
 | Local Compose stack, `SMS_SIMULATED=true` (30 Oct 2026, T12) | All services up and healthy; `smoke.py` 7 checks, 0 failed; scheduler start-up run deemed 700 PENDING approved; web proof upload written by the non-root user; see T12 below |
 | `pytest tests/integration/postgres.py -v` on PostgreSQL 15, empty `sewasetu_eval_t11_gates_2` (30 Oct 2026, T11) | 7 passed in 5.76s, including the T3 signing-key gate and the new two-mobile beneficiary gate. The first run (`sewasetu_eval_t11_gates`) had 4 passed, 2 failed: a test-data bug, see T11 below |
 | Fresh and upgrade schema on PostgreSQL 15 (30 Oct 2026, T11) | Both load without error; migrations 001-006 apply in order with `ON_ERROR_STOP`; the two schemas' 139 columns, indexes and constraints and every §6 seed fact are identical |
@@ -40,7 +42,48 @@ PostgreSQL 15 (T11, 30 Oct), and the local Compose stack with smoke checks (T12,
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## T12 results (30 October 2026, uncommitted)
+## T13 results (30 October 2026, uncommitted)
+
+Owner-run session against the T12 stack: Claude Code 2.1.310 on Haiku 5.5
+(`claude-haiku-5-5`, every assistant message), only the two Sewa Setu servers,
+no built-in tools, empty working directory. The owner played P1's grandson and
+then O1, signed in through the browser and approved each step. Files are in
+the git-ignored `local-data/t13/` (session record, wizard, launcher, synthetic proof).
+
+| Check | Result |
+|---|---|
+| Citizen OAuth sign-in from Claude Code | Pass: registration, simulated OTP, consent, token. Needed a fixed `callbackPort` in the client config (below) |
+| P1 application | `SSP26240846` (id 100011), Sonari, PENDING with proof, `SUBMIT` audit by `applicant:9801300001`; "application received" SMS delivered |
+| Officer OAuth sign-in (`tester.officer`, Sonari and Rajapara) | Pass |
+| Decision | APPROVED, `decided_by` `tester.officer`, `APPROVED` audit by `officer:tester.officer` with the owner's reason verbatim ("All documents are right."). The assistant asked for confirmation first |
+| Portal pages | Status page (mobile, DOB password, OTP) shows Approved; admin case page shows Approved with the reason (owner-checked) |
+| Citizen token on `/mcp/officer` | A real citizen token (harness sign-in, synthetic mobile 6000000013) gets 200 on `/mcp/citizen` and `401 invalid_token` on `/mcp/officer`; then revoked. Not from Claude Code itself, which never sends one server's token to the other |
+| Turns and tool calls | Citizen: 4 typed turns, 5 calls (`citizen_scheme_info`, `citizen_check_eligibility`, `citizen_prepare_document_upload`, `citizen_preview_application`, `citizen_submit_application`), 0 tool errors, 4 min 40 s first message to submission. Officer: 4 turns, 3 calls (`officer_list_applications`, `officer_get_application`, `officer_decide_application`), 0 errors, 1 min 40 s |
+
+Friction and findings:
+
+- The upload link (79 characters) wraps in a narrow terminal; opening a wrapped
+  copy gave "This link has expired" for a valid ticket (hash and expiry checked;
+  a plain GET of the full link returned ready). Older users and kiosks will hit
+  this. Follow-up: a shorter link or a copy control. Not changed.
+- The admin list has no search box. It filters by `mobile` only through the
+  address, and not by application number, so an officer must page through lists
+  to find a case. The assistant is unaffected (`officer_get_application` takes the
+  number). Follow-up task proposed. Not changed.
+- No SMS is sent on an officer decision, on either channel. This matches the
+  handout portal and the spec (F8 has none; FR-C7 covers submission only).
+  Deemed approval does send one.
+- Claude Code could not bind its default OAuth callback port 42227 (`EADDRINUSE`)
+  although nothing listened on it and it is outside the IPv4 reserved ranges.
+  Fixed client-side with `"oauth": {"callbackPort": 43101}` / `43102`. Not a portal issue.
+- `/export` was typed with a leading space twice and went to the assistant as
+  text; the session record was used instead.
+- Confounds: the owner's global `CLAUDE.md` loaded into the client (`--bare`
+  needs an API key); `/clear` was not run, so the officer conversation kept the
+  citizen context; the facts card was pasted in one message. A one-off run, not a
+  pass rate.
+
+## T12 results (30 October 2026)
 
 Owner-approved Docker run: `docker compose -p sewasetu-t12 --env-file
 local-data/t12/t12.env -f infrastructure/compose.yaml up -d --build`, a new
@@ -304,7 +347,7 @@ No files were deleted during restructuring.
 - Model-conversation harness against a live stack, and the dashboard in a browser at 320 px (T14-T16)
 - Container build and startup on the deployment VM (verified locally on Docker Desktop in T12)
 - Seed-scale behavior of the running app on PostgreSQL (schema, seed, migrations and gates verified in T11)
-- External MCP clients completing the OAuth sign-in for both roles
+- External MCP clients other than Claude Code (Claude Code completed both sign-ins locally in T13)
 - Real-model persona evaluations
 - Deployment, HTTPS, reverse-proxy address forwarding and messaging-gateway integration
 

@@ -266,12 +266,12 @@ proof; then connects to `/mcp/officer` as the tester officer and approves with a
 reason (F2, F8).
 
 **Acceptance criteria:**
-- [ ] Application PENDING then APPROVED, `decided_by` the officer, reason in audit, SMS sent; visible on the status and admin pages
-- [ ] Citizen token refused on `/mcp/officer` from the same client
-- [ ] Tool calls and turns per step recorded; friction points listed
+- [x] Application PENDING then APPROVED, `decided_by` the officer, reason in audit, SMS sent; visible on the status and admin pages
+- [x] Citizen token refused on `/mcp/officer` from the same client
+- [x] Tool calls and turns per step recorded; friction points listed
 
 **Verification:**
-- [ ] **Human-run** client session (browser sign-in by the owner); SQL checks; STATUS.md updated
+- [x] **Human-run** client session (browser sign-in by the owner); SQL checks; STATUS.md updated
 
 **Dependencies:** T12
 **Files:** `docs/STATUS.md`; server fixes get their own task
