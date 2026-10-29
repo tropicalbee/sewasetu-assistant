@@ -234,12 +234,12 @@ the counts are deterministic for the supplied file.
 
 | File | Change | Status |
 |---|---|---|
-| `001_mcp_documents.sql` | `mcp_documents` | Exists; not applied to a real database yet |
-| `002_auth_challenges.sql` | OTP attempts and consumption; grant families; ends legacy grants | Exists; not applied |
-| `003_officers.sql` | `officers`, `login_throttle` | Exists; not applied |
-| `004_beneficiary_index.sql` | `idx_app_bank_dob` | Exists; not applied |
-| `005_request_counters.sql` | `request_counters` | Exists; not applied |
-| `006_application_no_unique.sql` | `CREATE UNIQUE INDEX IF NOT EXISTS uq_app_application_no ON applications(application_no)` | **New (D10)** |
+| `001_mcp_documents.sql` | `mcp_documents` | Applied on PostgreSQL 15 (upgrade path, T11) |
+| `002_auth_challenges.sql` | OTP attempts and consumption; grant families; ends legacy grants | Applied on PostgreSQL 15 (upgrade path, T11) |
+| `003_officers.sql` | `officers`, `login_throttle` | Applied on PostgreSQL 15 (upgrade path, T11) |
+| `004_beneficiary_index.sql` | `idx_app_bank_dob` | Applied on PostgreSQL 15 (upgrade path, T11) |
+| `005_request_counters.sql` | `request_counters` | Applied on PostgreSQL 15 (upgrade path, T11) |
+| `006_application_no_unique.sql` | `CREATE UNIQUE INDEX IF NOT EXISTS uq_app_application_no ON applications(application_no)` | **New (D10)**; applied on both paths (T11) |
 
 A fresh deployment runs `schema.sql` (which already contains 001-005) and the seed
 through the Postgres init scripts, then 006. An existing handout database runs

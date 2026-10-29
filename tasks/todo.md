@@ -228,12 +228,12 @@ decision form (FR-P4).
 its own new volume or database so nothing existing is touched.
 
 **Acceptance criteria:**
-- [ ] Fresh: `schema.sql` + seed load; counts match [schema.md](../docs/spec/schema.md) §6; migration 006 applies
-- [ ] Upgrade: handout `app/schema.sql` + seed, then 001 to 006 in order, without error
-- [ ] Gates: `tests/integration/postgres.py` passes on an empty `sewasetu_eval_*` database, including the T3 gate
+- [x] Fresh: `schema.sql` + seed load; counts match [schema.md](../docs/spec/schema.md) §6; migration 006 applies
+- [x] Upgrade: handout `app/schema.sql` + seed, then 001 to 006 in order, without error
+- [x] Gates: `tests/integration/postgres.py` passes on an empty `sewasetu_eval_*` database, including the T3 gate
 
 **Verification:**
-- [ ] **Human-run** commands supplied at task start (Compose project name `sewasetu-verify`, new volumes, no `down -v`); outputs recorded in STATUS.md
+- [x] **Human-run** commands supplied at task start (Compose project name `sewasetu-verify`, new volumes, no `down -v`); outputs recorded in STATUS.md
 
 **Dependencies:** T3, T4; Docker approval
 **Files:** `docs/STATUS.md`; schema fixes only if a run fails

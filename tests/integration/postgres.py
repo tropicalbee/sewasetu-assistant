@@ -172,7 +172,9 @@ def runtime(pg_database, monkeypatch, tmp_path):
     )
 
 
-def _data():
+def _data(bank_account):
+    # Gates share one database and one DOB, so each passes its own account;
+    # otherwise the one-live-application-per-beneficiary rule refuses later gates.
     return {
         "applicant_name": "Synthetic Maya Das",
         "dob": "13/10/1960",
@@ -181,7 +183,7 @@ def _data():
         "husband_name": "",
         "village": "Synthetic Sonari village",
         "block": "Sonari",
-        "bank_account": "123456789012",
+        "bank_account": bank_account,
         "ifsc": "SBIN0003077",
     }
 
@@ -218,7 +220,7 @@ def test_concurrent_citizen_submissions_create_one_application_and_audit(runtime
     document_id, _ = _proof(runtime, mobile)
 
     def submit():
-        return runtime.citizen.citizen_submit_application(_data(), document_id, declaration_confirmed=True)
+        return runtime.citizen.citizen_submit_application(_data("12" + mobile), document_id, declaration_confirmed=True)
 
     results = _race(submit, submit, submit, submit)
     assert sum(result["ok"] for result in results) == 1
@@ -230,7 +232,7 @@ def test_competing_officer_decisions_commit_one_outcome_and_audit(runtime):
     mobile = "9801000002"
     runtime.identity["mobile"] = mobile
     document_id, _ = _proof(runtime, mobile)
-    submitted = runtime.citizen.citizen_submit_application(_data(), document_id, declaration_confirmed=True)
+    submitted = runtime.citizen.citizen_submit_application(_data("12" + mobile), document_id, declaration_confirmed=True)
     assert submitted["ok"]
     application_id = submitted["application_id"]
     results = _race(
@@ -257,7 +259,7 @@ def test_web_and_mcp_share_duplicate_submission_serialization(runtime):
         # no browser, external service or bearer bypass is involved.
         with runtime.web_app.test_client() as client:
             with client.session_transaction() as session:
-                session.update(verified_mobile=mobile, form_data=_data(), doc_path=path, csrf_token="synthetic-csrf")
+                session.update(verified_mobile=mobile, form_data=_data("12" + mobile), doc_path=path, csrf_token="synthetic-csrf")
             response = client.post("/declaration", data={"csrf_token": "synthetic-csrf"})
             if response.status_code == 302:
                 assert response.location == "/", "Web loser must be the duplicate redirect."
@@ -275,13 +277,50 @@ def test_web_and_mcp_share_duplicate_submission_serialization(runtime):
             return response.status_code
 
     def mcp_submit():
-        return runtime.citizen.citizen_submit_application(_data(), document_id, declaration_confirmed=True)
+        return runtime.citizen.citizen_submit_application(_data("12" + mobile), document_id, declaration_confirmed=True)
 
     web_status, mcp_result = _race(web_submit, mcp_submit)
     assert (web_status == 200) != mcp_result["ok"], "Exactly one channel must accept the submission."
     if not mcp_result["ok"]:
         assert mcp_result["error"]["code"] == "active_application_exists"
     _submission_counts(runtime, mobile)
+
+
+def test_one_beneficiary_from_two_mobiles_creates_one_application(runtime):
+    # Different mobiles take different per-mobile locks, so only the per-account
+    # beneficiary lock stops both channels admitting the same person.
+    web_mobile, mcp_mobile = "9801000006", "9801000007"
+    bank_account = "129801000006"
+    _, path = _proof(runtime, web_mobile)
+    runtime.identity["mobile"] = mcp_mobile
+    document_id, _ = _proof(runtime, mcp_mobile)
+
+    def web_submit():
+        with runtime.web_app.test_client() as client:
+            with client.session_transaction() as session:
+                session.update(verified_mobile=web_mobile, form_data=_data(bank_account), doc_path=path, csrf_token="synthetic-csrf")
+            response = client.post("/declaration", data={"csrf_token": "synthetic-csrf"})
+            if response.status_code == 302:
+                assert response.location == "/", "Web loser must be the duplicate redirect."
+                with client.session_transaction() as session:
+                    flashes = list(session.get("_flashes", []))
+                assert any("this bank account and date of birth" in message for _, message in flashes), "Only the beneficiary refusal counts."
+            else:
+                assert response.status_code == 200
+            return response.status_code
+
+    def mcp_submit():
+        return runtime.citizen.citizen_submit_application(_data(bank_account), document_id, declaration_confirmed=True)
+
+    web_status, mcp_result = _race(web_submit, mcp_submit)
+    assert (web_status == 200) != mcp_result["ok"], "Exactly one mobile must be admitted for the beneficiary."
+    if not mcp_result["ok"]:
+        assert mcp_result["error"]["code"] == "duplicate_beneficiary"
+    rows = _query(runtime.database, "SELECT id, mobile FROM applications WHERE bank_account = %s", (bank_account,))
+    assert len(rows) == 1
+    application_id, winner = rows[0]
+    assert winner == (web_mobile if web_status == 200 else mcp_mobile)
+    assert _query(runtime.database, "SELECT action, actor FROM audit_log WHERE application_id = %s", (application_id,)) == [("SUBMIT", "applicant:" + winner)]
 
 
 def test_concurrent_otp_consumption_accepts_only_once(runtime):
