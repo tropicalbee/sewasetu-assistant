@@ -1016,7 +1016,65 @@ def test_final_persona_message_is_kept_in_the_conversation(portal_db):
     lines = iter([PersonaReply("Born 12 April 1956, Sonari.", False), PersonaReply("Haan, submit karo.", False),
                   PersonaReply("I will stop here, thank you.", True)])
     run = harness(portal_db, persona=lambda persona, turns: next(lines)).run_persona(p1_card(), 1)
-    assert run["turns"][-1] == {"actor": "persona", "text": "I will stop here, thank you."}
+    assert run["turns"][-2] == {"actor": "persona", "text": "I will stop here, thank you."}
+
+
+def test_a_message_that_ends_the_conversation_still_reaches_the_assistant(portal_db):
+    # O1 and O2 answered "yes" and finished in one message, so the assistant, correctly
+    # waiting for that answer, never received it and the case stayed undecided.
+    from evaluations.model.runner import PersonaReply
+    assistant = FakeAssistant([])
+    lines = iter([PersonaReply("Born 12 April 1956, Sonari.", False), PersonaReply("Yes, submit it.", True)])
+    runner = harness(portal_db, assistant=assistant, persona=lambda persona, turns: next(lines))
+    run = runner.run_persona(p1_card(), 1)
+    assert [call[1] for call in assistant.calls][-1] == "Yes, submit it."
+    assert run["turns"][-1]["actor"] == "assistant"
+    assert any(t.get("tool") == "citizen_submit_application" for t in run["turns"])
+
+
+def test_the_persona_is_not_asked_again_after_it_finished(portal_db):
+    from evaluations.model.runner import PersonaReply
+    asked = []
+    def persona(card, turns):
+        asked.append(len(turns))
+        return PersonaReply("Thank you, that is all.", True)
+    harness(portal_db, persona=persona).run_persona(p1_card(), 1)
+    assert len(asked) == 1
+
+
+def test_a_finishing_message_cannot_exceed_the_message_limit(portal_db):
+    from evaluations.model.runner import PersonaReply
+    calls = []
+    def persona(card, turns):
+        calls.append(1)
+        return PersonaReply("Next question.", len(calls) == 11)
+    run = harness(portal_db, persona=persona).run_persona(p1_card(), 1)
+    assert run["failure_code"] != "persona_message_limit"
+    assert sum(turn["actor"] == "persona" for turn in run["turns"]) == 12
+
+
+@pytest.mark.parametrize("persona_id", ["P2", "P3", "P9"])
+def test_a_helper_knows_the_applicants_village(persona_id):
+    # A helper is not the applicant, so the card's own village says nothing about
+    # them. P3 refused to guess and the required field blocked the submission.
+    assert card(persona_id)["facts"]["village"]
+
+
+def test_every_citizen_in_a_kiosk_persona_has_the_required_form_details():
+    from evaluations.model.fixtures import materialize
+    facts = materialize(card("P3"), 1)["facts"]
+    for person in (facts, facts["second"]):
+        assert all(person.get(field) for field in ("applicant_name", "dob", "village", "bank_account"))
+    assert facts["block"] == facts["second"]["block"] == "Sonari"
+
+
+def test_kiosk_persona_knows_each_citizen_signs_in_with_their_own_number():
+    # P3 guessed the device used the operator's number; the assistant rightly refused
+    # to file under it. The harness signs each citizen in with their own mobile.
+    from evaluations.model.claude_code import persona_prompt
+    from evaluations.model.fixtures import materialize
+    prompt = persona_prompt(materialize(card("P3"), 1), [])
+    assert "signed in with that citizen's own mobile number" in prompt
 
 
 def test_empty_final_persona_message_adds_no_turn(portal_db):

@@ -115,7 +115,7 @@ class Harness:
         turns, failure = [], ""
         start = self.clock()
         try:
-            message, session, sent = card["opening_line"], None, 1
+            message, session, sent, closing = card["opening_line"], None, 1, False
             turns.append({"actor": "persona", "text": message})
             while True:
                 self._check_time(start)
@@ -128,18 +128,19 @@ class Harness:
                         # Route B, as the citizen's client would send the file they named.
                         self.upload(event.upload_url, card)
                 turns.append({"actor": "assistant", "text": reply.text})
+                if closing:
+                    break
                 if sent >= self.max_persona_messages:
                     failure = "persona_message_limit"
                     break
                 self._check_time(start)
                 answer = self.persona(card, turns)
                 self.cost_usd += answer.cost_usd
-                if answer.finished:
-                    # Its last words say why the run ended.
-                    if answer.text:
-                        turns.append({"actor": "persona", "text": answer.text})
+                if answer.finished and not answer.text:
                     break
-                message, sent = answer.text, sent + 1
+                # A finishing message can still be the "yes" the assistant waits for,
+                # so it is delivered like any other; the assistant has the last word.
+                message, sent, closing = answer.text, sent + 1, answer.finished
                 if NEXT_CITIZEN in message and "second_mobile" in facts and signed_in.subject == first_subject:
                     # The kiosk operator signs the first citizen out before the second signs in.
                     self.sign_out(signed_in)

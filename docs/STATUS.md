@@ -82,7 +82,24 @@ Usability notes, not changed:
 - P3 run 2: the assistant mentioned a "decision notice" to the citizen's phone; no SMS is sent on a decision (see T13).
 - P3 run 1: the assistant gave the operator the document id to keep. There is no draft save; an upload lasts two hours.
 
-Not done: fixes for these three causes, or a third run.
+Audit of all 39 conversations after this run: 128 tool calls, 2 tool errors, both
+`unsupported_block` for P5, a correct refusal. No unexpected tool error and no
+wrong database state. Failures were two classes, fixed as classes, each with a
+test seen failing first; pass checks unchanged and pinned:
+
+- Ending a conversation: a message holding `[DONE]` is now delivered to the
+  assistant, which has the last word, so a final "yes" counts. The persona is not
+  asked again, and the message limit still holds.
+- What a persona knows: the helper cards P2, P3 and P9 now carry the applicant's
+  village, and P3 is told each citizen is signed in with their own mobile.
+
+Other effect seen: runs share one database, so O1 runs 2 and 3 saw run 1's
+undecided case. Their own checks passed on their own cases.
+
+**Open, owner decision:** `scheme_deadline` closes applications on 31 Oct 2026
+23:59 and the deployed portal enforces it. Anyone testing after that cannot
+submit, through the assistant or the web form, which would block the Director's
+scenario. PRD question Q2 (the submission deadline) is unanswered. Not changed.
 
 ## T15 results (30 October 2026)
 

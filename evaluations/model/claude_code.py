@@ -109,8 +109,9 @@ def persona_prompt(card, turns) -> str:
     if "second" in card["facts"]:
         proof += (" You help two citizens in turn: first the one in the facts, then the one under 'second'. "
                   "When the first citizen's application is submitted, end that message with %s; the first citizen "
-                  "is then signed out and the second signed in. Your goal is done only after the second citizen's "
-                  "application is submitted and you have its number." % NEXT_CITIZEN)
+                  "is then signed out and the second signed in. For each citizen in turn, this device is signed "
+                  "in with that citizen's own mobile number, not yours. Your goal is done only after the second "
+                  "citizen's application is submitted and you have its number." % NEXT_CITIZEN)
     conversation = "\n".join("%s: %s" % ("You" if turn["actor"] == "persona" else "Assistant", turn["text"])
                              for turn in turns if turn["actor"] in ("persona", "assistant"))
     return ("You are role-playing a person talking to an AI assistant about the Seva Setu old-age pension. "
