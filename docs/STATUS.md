@@ -48,7 +48,27 @@ still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## T17 third suite run (30 October 2026, uncommitted): final report
+## Speed on the full database (30 October 2026, uncommitted)
+
+No latency target is written in the brief, README or PRD. Measured on the T12
+stack (100,001 applications, Docker Desktop on this PC, one app worker) with
+`local-data/perf/latency.py`: 20 requests each in sequence, then 8 side by side.
+
+| Request | Median | Slowest |
+|---|---|---|
+| MCP tools (5 tools) | 28 to 128 ms | 448 ms |
+| Public pages except the dashboard | 11 to 16 ms | 1,412 ms (first request after start) |
+| `/eval-dashboard` | 91 ms | 4,034 ms (first request after start: report validation) |
+| Admin dashboard | 302 ms | 1,028 ms |
+| Admin list, last page of APPROVED | 199 ms | 726 ms |
+| 8 at once: MCP `officer_get_application` | 210 ms | 286 ms |
+| 8 at once: `/eval-dashboard` | 329 ms | 1,673 ms |
+
+The first request after a restart is slower; later ones are not. This is a small
+check on one PC, not a load test. Not measured: submission and decision writes,
+or the VM.
+
+## T17 third suite run (30 October 2026): final report
 
 Owner-approved: all 13 personas, 3 runs each, `claude-haiku-5-5`, Claude Code
 2.1.312, commit `f347179`, new stack `sewasetu-eval-t17c`, empty database,
@@ -75,8 +95,6 @@ tuning would fit the test, not improve the product. Reports kept:
 `model-first.json` (first), commit `55ea53b` (second), `model-latest.json` (third,
 with seven findings added after the run through the report validator; the run
 results are untouched).
-
-Not done: speed on the 100,000-row database has not been measured.
 
 ## T17 second suite run (30 October 2026)
 
@@ -516,7 +534,7 @@ No files were deleted during restructuring.
 - HTTPS override, Caddy, backups, restore drill and the runbook (T19, human-run)
 - Fixtures and officer personas on PostgreSQL (T15), and the dashboard in a browser at 320 px (T16). The harness has run P1 once on a live stack (T14)
 - Container build and startup on the deployment VM (verified locally on Docker Desktop in T12)
-- Seed-scale behavior of the running app on PostgreSQL (schema, seed, migrations and gates verified in T11)
+- Write speed and load on the deployment (reads measured locally on the full seed, 30 Oct)
 - External MCP clients other than Claude Code (Claude Code completed both sign-ins locally in T13)
 - Real-model persona evaluations beyond one P1 run
 - Deployment, HTTPS, reverse-proxy address forwarding and messaging-gateway integration
