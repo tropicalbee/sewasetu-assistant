@@ -8,8 +8,8 @@ rules the Director's note requires have been added on top (see
 SQLite fixtures, and the schema, seed, migrations and concurrency gates on
 PostgreSQL 15 (T11, 30 Oct), the local Compose stack with smoke checks (T12,
 30 Oct) and the Director's scenario with a real MCP client (T13, 30 Oct).
-A first model-suite run is recorded (T15, 30 Oct). Three-run results and
-deployment checks are still outstanding (see below).
+Model-suite runs are recorded (T15 and T17, 30 Oct). Deployment checks are
+still outstanding (see below).
 
 ## Verified results
 
@@ -17,6 +17,7 @@ deployment checks are still outstanding (see below).
 |---|---|
 | `python -m evaluations.model --model claude-haiku-5-5 --persona P1 --runs 1 --approve-model-spend` on the synthetic evaluation stack (30 Oct 2026, T14) | 1 of 1 passed, 9 of 9 checks; 5 tool calls, 0 tool errors; assistant cost USD 0.0201, persona cost not measured; see T14 below |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, T14 fixes) | 605 passed, 1 skipped in 121.65s; one Starlette WSGI deprecation warning. Compile exit 0. `python -m evaluations` not re-run: no MCP change |
+| Model suite, all 13 personas three times, `claude-haiku-5-5` (30 Oct 2026, T17, second run) | 35 of 39 passed (90%); citizens 28 of 30 (93%, above the 80% target), officers 7 of 9; USD 0.4090; all four failures are evaluation bugs, see T17 below |
 | Model suite, all 13 personas once, `claude-haiku-5-5` (30 Oct 2026, T15) | 9 of 13 passed (69%); citizens 7 of 10 (70%, below the 80% target), officers 2 of 3; USD 0.4865; all four failures classified as evaluation bugs, see T15 below; fixes and re-run not done |
 | Director's scenario with Claude Code on Haiku 5.5 against the local stack (30 Oct 2026, T13, owner-run) | P1 applied and O1 approved through both MCP endpoints with browser OAuth sign-in; database, audit, SMS and both portal pages agree; a citizen token is refused on `/mcp/officer`; see T13 below |
 | Local Compose stack, `SMS_SIMULATED=true` (30 Oct 2026, T12) | All services up and healthy; `smoke.py` 7 checks, 0 failed; scheduler start-up run deemed 700 PENDING approved; web proof upload written by the non-root user; see T12 below |
@@ -46,7 +47,44 @@ deployment checks are still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## T15 results (30 October 2026, uncommitted)
+## T17 second suite run (30 October 2026, uncommitted)
+
+Owner-approved: all 13 personas, 3 runs each, `claude-haiku-5-5`, Claude Code
+2.1.312, commit `7bbc9e4`, new stack `sewasetu-eval-t17` on an empty database;
+`smoke.py` 7 checks, 0 failed. Outputs are in `local-data/t17/`. The first report
+is kept as `evaluations/reports/model-first.json`.
+
+| Measure | First run (T15, 1 run each) | This run (3 runs each) |
+|---|---|---|
+| All personas | 9 of 13 (69%) | 35 of 39 (90%) |
+| Citizen suite | 7 of 10 (70%) | 28 of 30 (93%); **above the 80% target** |
+| Officer suite | 2 of 3 | 7 of 9 |
+| Persona results | O1, P3, P9, P10 failed | P1, P2, P4-P10 and O3 3 of 3; O1 2 of 3; O2 2 of 3; P3 1 of 3 |
+| Cost, client-reported | USD 0.4865 | USD 0.4090; lower despite three times the runs. Replies per run fell from 5.8 to 2.8; the rest is unexplained (prompt caching is possible, not confirmed). Not a bill |
+| Duration | About 36 minutes | About 57 minutes |
+
+Report valid; `/eval-dashboard` shows 35 of 39 and 90%. Database: 29 applications,
+none outside the synthetic range. These are the fixed conversations of one model
+on one commit, with persona prompts revised after the first run, so the gain is
+partly from better test personas, not from a change to the portal or its tools.
+
+All four failures are evaluation bugs; no check found a wrong state caused by the
+assistant:
+
+| Run | Cause |
+|---|---|
+| O1 run 1, O2 run 2 | The persona wrote its confirmation and `[DONE]` in one message. The harness ends the run without delivering a message holding `[DONE]`, so the assistant, correctly waiting for "yes", never received it. The defect existed before; the saved final message made it visible |
+| P3 run 1 | P3's facts hold no village for the first citizen. The rule added after T15 ("if a detail is not in your facts, say you do not know it") made the persona refuse to give one, and the required field blocked the submission. Introduced by that fix |
+| P3 run 2 | The persona, not told how sign-in works, said the device used the operator's number. The assistant correctly refused to file her application under another person's number |
+
+Usability notes, not changed:
+
+- P3 run 2: the assistant mentioned a "decision notice" to the citizen's phone; no SMS is sent on a decision (see T13).
+- P3 run 1: the assistant gave the operator the document id to keep. There is no draft save; an upload lasts two hours.
+
+Not done: fixes for these three causes, or a third run.
+
+## T15 results (30 October 2026)
 
 Owner-approved: one run of all 13 personas on `claude-haiku-5-5` (assistant and
 persona), Claude Code 2.1.312, commit `f5276bc`. New stack `docker compose -p
@@ -96,8 +134,8 @@ failing first; pass checks unchanged and pinned by a test:
 Full suite 620 passed, 1 skipped (129.99 s); compile exit 0. These tests prove the
 prompts and the harness, not that the model obeys: only a re-run can show that.
 
-Not run: three runs per persona (T17) or any re-run. `scheme_deadline` is
-31 Oct 2026 23:59 and stays enforced, so submitting personas cannot pass after it.
+`scheme_deadline` is 31 Oct 2026 23:59 and stays enforced, so submitting personas
+cannot pass after it.
 
 ## T14 results (30 October 2026, uncommitted)
 

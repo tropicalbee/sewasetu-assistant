@@ -354,7 +354,7 @@ pass rates in the report and STATUS.md.
 **Acceptance criteria:**
 - [ ] Both the first and final reports kept; numbers quoted exactly
 - [ ] Each fix has a deterministic regression test
-- [ ] Citizen-suite pass rate reported against the 80% target, met or not
+- [x] Citizen-suite pass rate reported against the 80% target, met or not (second run: 28 of 30, 93%, met; see STATUS)
 
 **Verification:**
 - [ ] **Human-approved** suite runs; full suite passes after fixes
