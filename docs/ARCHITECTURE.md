@@ -136,3 +136,34 @@ Both publish through a strict redacted dashboard schema.
 The local stack, PostgreSQL gates and both real-client sign-ins have run; see
 [STATUS](STATUS.md). The HTTPS deployment has not. The Starlette WSGI adapter is
 deprecated, so the image must keep a tested Starlette version until it is replaced.
+
+## Package layout
+
+```text
+src/sevasetu/
+  auth/                  OAuth, OTP, officers, limits
+  database/              Connections and application records
+  domain/                Pension rules and policy.ini
+  evaluation/            Personas and report validation for the dashboard
+  jobs/                  Deemed approval and housekeeping
+  mcp/                   Citizen and officer MCP tools
+  web/                   Flask routes, templates, CSS
+```
+
+## Where the handout files went
+
+Nothing was lost. The code moved into a standard Python `src/` package.
+
+| Handout | Now |
+|---|---|
+| `app/app.py` | Split across `src/sevasetu/web/`, `portal.py`, `domain/` and `database/` |
+| `app/oauth.py` | `src/sevasetu/auth/oauth.py` |
+| `app/templates/` | `src/sevasetu/web/templates/` |
+| `app/config/app.ini` | `src/sevasetu/domain/policy.ini` |
+| `app/scripts/deemed_approval.py` | `src/sevasetu/jobs/deemed_approval.py` |
+| `app/schema.sql` | `database/schema.sql` |
+| `seed/seed.sql` | `database/seed/seed.sql` (unchanged) |
+| `smsgw/app.py` | `services/sms_gateway/app.py` (unchanged) |
+| `app/Dockerfile`, `smsgw/Dockerfile` | `infrastructure/docker/` |
+| `docker-compose.yml` | `infrastructure/compose.yaml` |
+| `BRIEF.md`, `DIRECTOR-NOTE.mp3`, `README.md` | `problem-statement/` |
