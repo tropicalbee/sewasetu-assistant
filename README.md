@@ -242,7 +242,7 @@ The [architecture guide](docs/ARCHITECTURE.md) covers each module and
 Not verified yet:
 
 - HTTPS, the VM, backups and the restore drill. The [runbook](docs/DEPLOYMENT.md) has never been run
-- Fixes made after the final model run at `f347179`: they have tests, but no model run or image build
+- Fixes made after the final model run at `f347179`: they have tests and a local image build, but no model run
 - Assistant clients other than Claude Code
 - Write speed and any load test
 - `/eval-dashboard` at 320 px width in a browser

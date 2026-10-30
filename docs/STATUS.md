@@ -1,6 +1,6 @@
 # Verification status
 
-Updated 30 October 2026. Runtime source is `src/sevasetu`; database assets,
+Updated 31 October 2026. Runtime source is `src/sevasetu`; database assets,
 infrastructure, development services and evaluations are kept separate. The
 original portal URLs, OAuth/MCP contracts and pension policy are unchanged;
 rules the Director's note requires have been added on top (see
@@ -15,6 +15,9 @@ still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| Local rebuild with `requirements/constraints-linux.txt` (31 Oct 2026, T21a, owner-run) | Image built; all services up, db and app healthy; `smoke.py` 7 checks, 0 failed; see T21a below |
+| `docker compose config --quiet` on `compose.yaml` + `compose.https.yaml`, Compose v5.6.0 (31 Oct 2026, T21a) | Exit 0, with placeholder site values |
+| `caddy validate` on `infrastructure/Caddyfile`, image `caddy:2` (31 Oct 2026, T21a) | Valid configuration |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, after the release review) | 723 passed, 1 skipped in 222.51s; one Starlette WSGI deprecation warning. Compile exit 0. `python -m evaluations` not run separately: it runs `tests/test_evals.py`, which is in this suite |
 | Same suite with `portal.now_ist` set to 5 Nov 2026 by a temporary plugin (30 Oct 2026) | 723 passed, 1 skipped: tests that use the portal clock do not depend on today's date |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, before the release review) | 628 passed, 1 skipped in 303.52s; one Starlette WSGI deprecation warning |
@@ -51,6 +54,27 @@ still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
+## T21a results (31 October 2026)
+
+Owner-run on the development PC, new Compose project `sewasetu-t21a`, new volumes,
+`SMS_SIMULATED=true`, throwaway secrets in the git-ignored `local-data/t21a/`.
+
+| Check | Result |
+|---|---|
+| Image build | Exit 0 with `requirements/constraints-linux.txt` |
+| Services | db and app healthy; scheduler and smsgw up |
+| `infrastructure/smoke.py http://localhost:8000` | 7 checks, 0 failed |
+| `pip freeze` in the app container | All 44 pins matched. `packaging` 26.3 and `pydantic_core` 2.50.1 are installed but not pinned |
+| `docker compose config --quiet`, both HTTPS files | Exit 0. Confirms `ports: !reset []` on Compose v5.6.0 |
+| `caddy validate`, `caddy:2`, digest `sha256:36c24ad91a7f...` | Valid configuration. The runbook now pins this tag rather than 2.8.4, which was not validated |
+
+Not covered:
+
+- The image runs Python 3.11; the test suite ran on Python 3.13 on Windows
+- `smoke.py` checks availability only, so it does not exercise the release fixes
+- Caddy has not served a real certificate, and no container has run on a VM
+- `config --quiet` used placeholder site values and `CADDY_IMAGE=caddy:2`
+
 ## Release review (30 October 2026, uncommitted)
 
 Requirements were checked against the brief, the Director's note, form pages 1 to
@@ -78,9 +102,8 @@ fourth review, one of them a kiosk session my first fix had left open):
 - Web: friendly message for an oversized upload; decision reason on the status page; block names in any case on the assistant.
 - Deployment files: tested versions pinned, log rotation, Caddy limits, runbook gaps (branch, deploy key, static IP, uptime check, live restore).
 
-These change code after the final model run at `f347179`. No model run, Docker
-build or browser check has covered them. Not run: `docker compose config`, an image
-build with the constraints file, Caddy with the new directives.
+These change code after the final model run at `f347179`. No model run or browser
+check has covered them. The image build and config checks ran on 31 Oct (T21a below).
 
 Known and left open:
 

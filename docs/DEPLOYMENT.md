@@ -5,7 +5,7 @@
 | Scope | One Linux VM, Docker Compose, Caddy for HTTPS (decision D8; [trd.md](spec/trd.md) §8, NFR-1, NFR-4) |
 | Files | [compose.yaml](../infrastructure/compose.yaml) + [compose.https.yaml](../infrastructure/compose.https.yaml), [Caddyfile](../infrastructure/Caddyfile), [.env.example](../infrastructure/.env.example), [backup.sh](../infrastructure/backup.sh) |
 | Who runs it | The owner. Every command below runs on the VM, from the repository directory (`/opt/sewasetu` in the examples) |
-| Status | Written 27 Oct 2026; **not yet executed**. The Compose files have not been checked with `docker compose config`; see [STATUS](STATUS.md) |
+| Status | Written 27 Oct 2026; **not yet executed on a VM**. On 31 Oct, `docker compose config --quiet` on both files exited 0 and `caddy validate` passed on the Caddyfile, both on the development PC; see [STATUS](STATUS.md) |
 
 Every Compose command uses both files, in this order. A command without the
 override would publish port 8000 on the VM's loopback only and start no TLS proxy.
@@ -108,12 +108,14 @@ Fill in `infrastructure/.env`:
 Pin Caddy by digest:
 
 ```sh
-docker pull caddy:2.8.4
-docker image inspect --format '{{index .RepoDigests 0}}' caddy:2.8.4
+docker pull caddy:2
+docker image inspect --format '{{index .RepoDigests 0}}' caddy:2
 ```
 
-Set `CADDY_IMAGE` to the printed `caddy@sha256:...` value. The `.env` file stays
-on the VM only; it is ignored by Git.
+Set `CADDY_IMAGE` to the printed `caddy@sha256:...` value. The Caddyfile was
+validated on 31 Oct against `sha256:36c24ad91a7ff7bc4c87fe22bfa8df3c4b18da0773d73fc12ee2c52b98c0bb7e`;
+a different digest means a newer Caddy that has not been checked. The `.env` file
+stays on the VM only; it is ignored by Git.
 
 ## 4. First start
 

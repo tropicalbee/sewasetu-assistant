@@ -404,7 +404,7 @@ updates, rollback, reboot check (D8, NFR-1, NFR-4).
 - [x] Runbook commands match the Compose files exactly (static test: every `docker compose` line uses both files, names a defined service, never removes volumes; referenced files exist)
 
 **Verification:**
-- [ ] **Human-run** `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config`: **not run** (no Docker in the overnight run). Caddyfile syntax (`format filter` / `wrap json`) and `ports: !reset []` (Compose 2.24.4+) are unverified until this runs
+- [x] **Human-run** `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config --quiet` exit 0, and `caddy validate` on the Caddyfile passed (31 Oct 2026, T21a)
 - [x] Review against the TRD §8 and NFR-1/NFR-4 (static, by the agent)
 
 **Dependencies:** None (start early)
@@ -454,11 +454,11 @@ run. Rebuild the local stack with the constraints file, run `smoke.py` and
 `docker compose ... config`, and repeat P1 and O1 once if the owner approves.
 
 **Acceptance criteria:**
-- [ ] Image builds with `requirements/constraints-linux.txt`; smoke passes
-- [ ] `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config --quiet` exits 0
+- [x] Image builds with `requirements/constraints-linux.txt`; smoke passes (31 Oct 2026)
+- [x] `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config --quiet` exits 0 (31 Oct 2026)
 
 **Verification:**
-- [ ] **Human-run**; outputs recorded in STATUS.md
+- [x] **Human-run**; outputs recorded in STATUS.md (31 Oct 2026)
 
 **Dependencies:** None; before T21
 **Files:** `docs/STATUS.md`
