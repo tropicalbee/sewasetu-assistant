@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/diagrams/banner.svg" alt="Sewa Setu: a bridge from the citizen, through an AI assistant, to the pension portal">
+  <img src="docs/diagrams/banner.png" alt="Poster: on a village bus, a grandmother and her grandson read a phone that asks, 'Dadi, your form is ready. Shall I submit it?' A trail of light carries the application to a block officer at her desk. The caption reads: She shouldn't have to understand the portal. An AI assistant applies with her. An officer decides, with a reason. The portal keeps the record.">
 </p>
 
 <p align="center">
