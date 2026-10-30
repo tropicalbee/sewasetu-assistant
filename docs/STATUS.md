@@ -15,6 +15,8 @@ still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| `pytest tests/integration/postgres.py` on PostgreSQL 15, empty `sewasetu_eval_t21a_gates` (31 Oct 2026, owner-approved) | 7 passed in 8.69s, after the release review. The new database ran on the `sewasetu-eval-t21a` stack; nothing was removed |
+| `python -m pytest -q --tb=short -p no:cacheprovider` (31 Oct 2026, after T21a) | 723 passed, 1 skipped in 224.46s; one Starlette WSGI deprecation warning |
 | Local rebuild with `requirements/constraints-linux.txt` (31 Oct 2026, T21a, owner-run) | Image built; all services up, db and app healthy; `smoke.py` 7 checks, 0 failed; see T21a below |
 | `python -m evaluations.model --model claude-haiku-5-5 --persona P1 --persona O1 --runs 1` on a new synthetic stack, commit `2b371f2` (31 Oct 2026, T21a, owner-approved) | 1 of 2 passed; P1 9 of 9 checks; O1 failed, the simulated officer ended the run before confirming; USD 0.0296; see T21a below |
 | `docker compose config --quiet` on `compose.yaml` + `compose.https.yaml`, Compose v5.6.0 (31 Oct 2026, T21a) | Exit 0, with placeholder site values |

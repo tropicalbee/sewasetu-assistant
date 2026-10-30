@@ -521,7 +521,7 @@ form page 15.
 - [ ] Owner read-through
 
 **Dependencies:** T22
-**Files:** `docs/DESIGN-NOTE.md`, `docs/DESIGN.md`, `docs/diagrams/`, `docs/SUBMISSION.md` (new)
+**Files:** `docs/DESIGN-NOTE.md`, `docs/DESIGN.md`, `docs/diagrams/`, `local-data/submission-checklist.md` (new, git-ignored: it holds the owner's Loom points, so it stays out of the repo)
 **Scope:** S
 
 ### Checkpoint 6
