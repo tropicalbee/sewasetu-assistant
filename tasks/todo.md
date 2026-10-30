@@ -293,13 +293,14 @@ sessionless proof upload, database checks, report v2 writer and validator
 ([schema.md](../docs/spec/schema.md) §8.2). Run P1 once to measure cost and turns.
 
 **Acceptance criteria:**
-- [ ] One command runs P1 end to end against the local stack and writes a valid v2 report: command built (`python -m evaluations.model --model <id> --persona P1 --runs 1 --approve-model-spend`); **not run** (no stack, no model spend overnight). The offline equivalent with scripted fakes writes a valid v2 report
+- [x] One command runs P1 end to end against the local stack and writes a valid v2 report (30 Oct 2026, see STATUS; needs `PYTHONPATH=src`)
 - [x] Refuses non-loopback targets and unmarked databases (offline tests; marker = `sewasetu_eval_*` name and no application outside the `600000xxxx` range)
 - [x] Validator rejects tokens, tickets, OTP texts, document paths and non-synthetic mobiles (offline tests)
 
 **Verification:**
 - [x] Offline tests (sign-in helper against the real Flask OAuth server over `httpx.WSGITransport` and with `httpx.MockTransport`; validator accept and reject cases; runner with scripted fakes); full suite passes (27 Oct 2026)
-- [ ] **Human-approved** live run; cost and turns reported to the owner: **not run**. `--max-turns` is not listed by `claude --help` (2.1.310); the first live run confirms it
+- [x] **Human-approved** live run; turns reported to the owner (30 Oct 2026). `--max-turns` accepted by 2.1.312 although `--help` does not list it
+- [ ] Full cost reported: **assistant side only** (USD 0.0201). The persona side was not counted in that run; fixed, and measured on the next approved run
 
 **Dependencies:** Checkpoint 3 (offline parts built ahead of it)
 **Files:** `evaluations/model/{__init__,safety,signin,checks,runner,claude_code,__main__}.py` (new), `src/sevasetu/evaluation/model_report.py` (new: v2 validator and writer, packaged for the dashboard), `src/sevasetu/evaluation/report.py` (`load_personas(suite)`), `src/sevasetu/evaluation/personas.json` (P1), `tests/test_model_eval.py` (new)

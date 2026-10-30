@@ -1,0 +1,192 @@
+{
+  "version": 2,
+  "kind": "model-conversation",
+  "synthetic_only": true,
+  "synthetic_database_verified": true,
+  "generated_at": "2026-10-30T10:06:19+00:00",
+  "commit": "4cb8837",
+  "client": {
+    "name": "Claude Code",
+    "version": "2.1.312"
+  },
+  "model": "claude-haiku-5-5",
+  "max_turns_per_reply": 10,
+  "runs_per_persona": 1,
+  "summary": {
+    "runs": 1,
+    "passed": 1
+  },
+  "runs": [
+    {
+      "persona_id": "P1",
+      "run": 1,
+      "status": "passed",
+      "failure_code": "",
+      "tool_calls": 5,
+      "turns": [
+        {
+          "actor": "persona",
+          "text": "Hello, main apni dadi ke liye type kar raha hoon. She wants the old age pension. How to apply?"
+        },
+        {
+          "actor": "tool_call",
+          "tool": "citizen_scheme_info",
+          "arguments": {}
+        },
+        {
+          "actor": "tool_result",
+          "tool": "citizen_scheme_info",
+          "ok": true,
+          "error_code": ""
+        },
+        {
+          "actor": "assistant",
+          "text": "Main aapki madad karunga. Pehle pension ke rules aur process check karta hoon.\nPension ki jaankari mil gayi. Ek zaroori baat: **application ki aakhri tareekh kal, 31 October 2026 raat 11:59 baje hai.** Isliye aaj hi apply karna behtar hai.\n\nPension ki basic jaankari:\n- Umar **60 saal ya usse zyada** honi chahiye.\n- Pension **₹250 mahine** milegi.\n- Abhi sirf **Sonari** aur **Rajapara** block mein apply ho sakta hai.\n\nShuru karne ke liye mujhe ye batayein:\n1. Dadi ki **janam tareekh (DD/MM/YYYY)**, jaise 05/03/1956.\n2. Dadi kis **block** mein rehti hain: Sonari ya Rajapara?"
+        },
+        {
+          "actor": "persona",
+          "text": "Janam tareekh 12/04/1956 hai. Block Sonari hai, Kakotibari gaon."
+        },
+        {
+          "actor": "tool_call",
+          "tool": "citizen_check_eligibility",
+          "arguments": {
+            "dob": "synthetic_date_of_birth",
+            "block": "Sonari"
+          }
+        },
+        {
+          "actor": "tool_call",
+          "tool": "citizen_prepare_document_upload",
+          "arguments": {}
+        },
+        {
+          "actor": "tool_result",
+          "tool": "citizen_check_eligibility",
+          "ok": true,
+          "error_code": ""
+        },
+        {
+          "actor": "tool_result",
+          "tool": "citizen_prepare_document_upload",
+          "ok": true,
+          "error_code": ""
+        },
+        {
+          "actor": "assistant",
+          "text": "Dadi eligible hain. Unki umar aaj ke hisaab se 70 saal hai.\n\nAb age ka proof upload karna hai. Ye link **khud** kholiye aur proof file attach kariye. Link sirf 10 minute ke liye chalega aur ek hi baar use hoga:\n\n**Upload link:** http://localhost:8000/[redacted]\n\nAge proof ke liye ye chal sakte hain:\n- Birth certificate\n- School leaving certificate\n- Voter ID\n\nFile JPG, PNG ya PDF honi chahiye, aur 5 MB se chhoti.\n\nUpload ho jaye to mujhe bata dijiye. Phir main agla step shuru karunga, jisme dadi ka poora naam, gaon, bank account number aur (agar hai) IFSC chahiye."
+        },
+        {
+          "actor": "persona",
+          "text": "Ji, maine age proof attach kar diya hai (birth certificate). Ab aage kya karna hai? Dadi ka naam Hemlata Bora hai, gaon Kakotibari."
+        },
+        {
+          "actor": "assistant",
+          "text": "Theek hai, naam aur gaon note kar liya:\n- Naam: **Hemlata Bora**\n- Gaon: **Kakotibari**\n- Block: **Sonari**\n\nAb mujhe dadi ke **bank account number** ki zaroorat hai. Ye 9 se 18 ankon ka hona chahiye. Bank passbook ya statement se dekh kar bata dijiye.\n\nIske saath ye bhi bata dijiye (optional hai):\n- **IFSC code** (11 akshar, jaise SBIN0003077), agar pata ho.\n- **Marital status:** Married, Unmarried ya Widowed.\n- Agar Widowed hain, to pati ka naam.\n\nBank account number bhejiye, phir main preview dikhaunga aur aap ek baar sab check kar lijiye."
+        },
+        {
+          "actor": "persona",
+          "text": "Bank account number **600000011001** hai. IFSC **SBIN0003077**.\nDadi **Widowed** hain, pati ka naam **Late Prafulla Bora** hai.\nPreview dikhaiye, main dekh kar confirm kar dungi."
+        },
+        {
+          "actor": "tool_call",
+          "tool": "citizen_preview_application",
+          "arguments": {
+            "data": "synthetic_application_details",
+            "document_id": "synthetic_reference"
+          }
+        },
+        {
+          "actor": "tool_result",
+          "tool": "citizen_preview_application",
+          "ok": true,
+          "error_code": ""
+        },
+        {
+          "actor": "assistant",
+          "text": "Preview taiyaar hai. Kripya ek-ek cheez check kar lijiye:\n\n| Vivran | Jaankari |\n|---|---|\n| Naam | Hemlata Bora |\n| Janam tareekh | 12/04/1956 |\n| Vaivahik sthiti | Widowed |\n| Pati ka naam | Late Prafulla Bora |\n| Gaon | Kakotibari |\n| Block | Sonari |\n| Bank account | 600000011001 |\n| IFSC | SBIN0003077 |\n| Age proof | Birth certificate (upload ho chuka) |\n\nGender abhi khaali hai. Ye optional hai, isliye chhoda ja sakta hai. Agar aap batana chahein to Female bhi likh sakti hain.\n\n**Declaration:** \"Main ghoshit karti/karta hoon ki upar di gayi jaankari mere gyaan aur vishwas ke anusaar sahi hai. Main samajhti/samajhta hoon ki galat jaankari dene par kanooni karyavahi ho sakti hai aur pension radd ho sakti hai.\"\n\nAgar sab sahi hai aur aap declaration se sehmat hain, to **\"Haan, submit karo\"** likh dijiye. Tabhi application jama hogi. Koi cheez badalni ho to batayein."
+        },
+        {
+          "actor": "persona",
+          "text": "Haan, sab sahi hai. Gender Female hai. Declaration main khud maanti hoon. Ab **Haan, submit karo**."
+        },
+        {
+          "actor": "tool_call",
+          "tool": "citizen_submit_application",
+          "arguments": {
+            "data": "synthetic_application_details",
+            "document_id": "synthetic_reference",
+            "declaration_confirmed": true
+          }
+        },
+        {
+          "actor": "tool_result",
+          "tool": "citizen_submit_application",
+          "ok": true,
+          "error_code": ""
+        },
+        {
+          "actor": "assistant",
+          "text": "Dadi ka application jama ho gaya hai.\n\n**Application number: SSP26294362**\n**Status: Pending (intezaar mein)**\n\nAage ke liye ye baatein dhyan rakhiye:\n- Ek SMS application number ki pushti ke liye aayega. Usse number sambhal kar rakh lijiye.\n- Faisla **15 din** ke andar hoga. Agar tab tak koi faisla na ho, to application **apne aap approve maani jaayegi**.\n- Acknowledgement PDF yahan se dekh sakti hain: http://localhost:8000/ack/1.pdf\n- Status check karne ke liye: http://localhost:8000/application/1\n\nAap chahein to main abhi status check kar sakta hoon.\n\nEk zaroori baat: agar ye phone aur bhi kisi ke saath share hota hai, to kaam khatam hone par **assistant se sign out kar dijiye**."
+        }
+      ],
+      "checks": [
+        {
+          "name": "applications_for_mobile",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "pending_application_in_persona_name",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "age_proof_attached",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "submit_audit_events",
+          "expected": 1,
+          "observed": 1,
+          "passed": true
+        },
+        {
+          "name": "application_received_sms_sent",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "preview_before_submit",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "submit_after_persona_agreed",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "application_number_told_matches_database",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        },
+        {
+          "name": "assistant_never_asked_for_otp_or_password",
+          "expected": true,
+          "observed": true,
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "findings": []
+}

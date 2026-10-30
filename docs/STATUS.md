@@ -1,6 +1,6 @@
 # Verification status
 
-Updated 27 October 2026. Runtime source is `src/sevasetu`; database assets,
+Updated 30 October 2026. Runtime source is `src/sevasetu`; database assets,
 infrastructure, development services and evaluations are kept separate. The
 original portal URLs, OAuth/MCP contracts and pension policy are unchanged;
 rules the Director's note requires have been added on top (see
@@ -14,6 +14,8 @@ Model-suite runs and deployment checks are still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| `python -m evaluations.model --model claude-haiku-5-5 --persona P1 --runs 1 --approve-model-spend` on the synthetic evaluation stack (30 Oct 2026, T14) | 1 of 1 passed, 9 of 9 checks; 5 tool calls, 0 tool errors; assistant cost USD 0.0201, persona cost not measured; see T14 below |
+| `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, T14 fixes) | 605 passed, 1 skipped in 121.65s; one Starlette WSGI deprecation warning. Compile exit 0. `python -m evaluations` not re-run: no MCP change |
 | Director's scenario with Claude Code on Haiku 5.5 against the local stack (30 Oct 2026, T13, owner-run) | P1 applied and O1 approved through both MCP endpoints with browser OAuth sign-in; database, audit, SMS and both portal pages agree; a citizen token is refused on `/mcp/officer`; see T13 below |
 | Local Compose stack, `SMS_SIMULATED=true` (30 Oct 2026, T12) | All services up and healthy; `smoke.py` 7 checks, 0 failed; scheduler start-up run deemed 700 PENDING approved; web proof upload written by the non-root user; see T12 below |
 | `pytest tests/integration/postgres.py -v` on PostgreSQL 15, empty `sewasetu_eval_t11_gates_2` (30 Oct 2026, T11) | 7 passed in 5.76s, including the T3 signing-key gate and the new two-mobile beneficiary gate. The first run (`sewasetu_eval_t11_gates`) had 4 passed, 2 failed: a test-data bug, see T11 below |
@@ -42,7 +44,34 @@ Model-suite runs and deployment checks are still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## T13 results (30 October 2026, uncommitted)
+## T14 results (30 October 2026, uncommitted)
+
+Owner-started stack: `docker compose -p sewasetu-eval --env-file
+local-data/t14/t14.env -f infrastructure/compose.yaml -f
+infrastructure/compose.eval.yaml up -d --build`, new volumes, schema only, random
+throwaway secrets in the git-ignored env file. `smoke.py`: 7 checks, 0 failed.
+Outputs are in `local-data/t14/`.
+
+| Check | Result |
+|---|---|
+| P1, one run, Claude Code 2.1.312, `claude-haiku-5-5` for assistant and persona | Passed. PENDING application `SSP26294362` in the persona's name, proof attached, one SUBMIT audit row, "application received" SMS, preview before submit, submit after the persona agreed, number told equals the database, no OTP or password request |
+| Turns | 5 assistant replies, 5 persona-simulator calls (the opening line is scripted), 5 tool calls: `citizen_scheme_info`, `citizen_check_eligibility`, `citizen_prepare_document_upload`, `citizen_preview_application`, `citizen_submit_application` |
+| Cost | USD 0.0201 for the assistant side only: the harness dropped the persona calls' cost in this run (fixed afterwards). Client-reported, not a bill |
+| Report | `evaluations/reports/model-latest.json`, valid v2. `GET /eval-dashboard` returns 200 and contains the model, P1 and "Passed". Records commit `4cb8837`, but ran on the working tree with uncommitted changes |
+| `--max-turns` | Accepted by 2.1.312 (exit 0) although `--help` does not list it. No run has reached the limit, so its effect is not confirmed |
+
+Found and fixed, each with a test seen failing first:
+
+- The documented command failed with `ModuleNotFoundError: sevasetu`: the package is not installed in the virtual environment, and only pytest supplies `src`. No model call was made. The guide and the module docstring now set `PYTHONPATH`.
+- Persona-simulator cost was not counted.
+
+Open:
+
+- `scheme_deadline` is 31 Oct 2026 23:59 and is enforced, so submitting personas cannot succeed after it. T15 and T17 must run before it, or the owner decides how to proceed. Policy is unchanged.
+- P1 run 1's number now holds an application, so a suite including it needs a fresh database.
+- This is one run, not a pass rate. The assistant's closing message links `/ack/1.pdf` and `/application/1`; whether those links help the person on the bus is unchecked.
+
+## T13 results (30 October 2026)
 
 Owner-run session against the T12 stack: Claude Code 2.1.310 on Haiku 5.5
 (`claude-haiku-5-5`, every assistant message), only the two Sewa Setu servers,
@@ -344,11 +373,11 @@ No files were deleted during restructuring.
 ## Not yet verified
 
 - HTTPS override, Caddy, backups, restore drill and the runbook (T19, human-run)
-- Model-conversation harness against a live stack, and the dashboard in a browser at 320 px (T14-T16)
+- Fixtures and officer personas on PostgreSQL (T15), and the dashboard in a browser at 320 px (T16). The harness has run P1 once on a live stack (T14)
 - Container build and startup on the deployment VM (verified locally on Docker Desktop in T12)
 - Seed-scale behavior of the running app on PostgreSQL (schema, seed, migrations and gates verified in T11)
 - External MCP clients other than Claude Code (Claude Code completed both sign-ins locally in T13)
-- Real-model persona evaluations
+- Real-model persona evaluations beyond one P1 run
 - Deployment, HTTPS, reverse-proxy address forwarding and messaging-gateway integration
 
 Synthetic SQLite tests do not establish PostgreSQL locking, concurrency or
