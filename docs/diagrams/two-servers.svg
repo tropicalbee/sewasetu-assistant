@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 420" width="1040" height="420" role="img" aria-label="With one server a citizen's assistant lists officer tools. With two, it cannot, and its token is refused at the officer endpoint." font-family="Arial, Helvetica, sans-serif">
+<title>With one server a citizen's assistant lists officer tools. With two, it cannot, and its token is refused at the officer endpoint.</title>
+<rect width="1040" height="420" fill="#FBFAF6"/>
+<rect x="20" y="16" width="490" height="388" rx="6" fill="#F0EEE6" stroke="#7B8A92" stroke-width="1.5"/>
+<rect x="530" y="16" width="490" height="388" rx="6" fill="#FCEEE4" stroke="#B8430F" stroke-width="1.5"/>
+<text x="40" y="44" font-size="14" text-anchor="start" fill="#1F2A30" font-weight="700">Rejected: one server, roles checked per tool</text>
+<text x="550" y="44" font-size="14" text-anchor="start" fill="#B8430F" font-weight="700">Chosen: two servers, two audiences</text>
+<rect x="40" y="90" width="150" height="56" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
+<text x="115.0" y="114.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Citizen's assistant</text>
+<text x="115.0" y="132.0" font-size="13" text-anchor="middle" fill="#55646C">citizen token</text>
+<rect x="40" y="244" width="150" height="56" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
+<text x="115.0" y="268.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Officer's assistant</text>
+<text x="115.0" y="286.0" font-size="13" text-anchor="middle" fill="#55646C">officer token</text>
+<rect x="290" y="70" width="200" height="250" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
+<text x="390" y="94" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">/mcp</text>
+<text x="390" y="112" font-size="12" text-anchor="middle" fill="#55646C">one tool list, one audience</text>
+<text x="306" y="142" font-size="12.5" text-anchor="start" fill="#1F2A30">citizen_submit_application</text>
+<text x="306" y="164" font-size="12.5" text-anchor="start" fill="#1F2A30">citizen_application_status</text>
+<text x="306" y="186" font-size="12.5" text-anchor="start" fill="#1F2A30">citizen_withdraw_application</text>
+<text x="306" y="222" font-size="12.5" text-anchor="start" fill="#B8430F">officer_list_applications</text>
+<text x="306" y="244" font-size="12.5" text-anchor="start" fill="#B8430F">officer_get_application</text>
+<text x="306" y="266" font-size="12.5" text-anchor="start" fill="#B8430F" font-weight="700">officer_decide_application</text>
+<polyline points="190,118 290,118" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
+<polygon points="290,118 281.9,121.9 281.9,114.1" fill="#7B8A92"/>
+<rect x="202.8" y="98.0" width="74.5" height="16" fill="#FBFAF6"/>
+<text x="240" y="110" font-size="12" text-anchor="middle" fill="#55646C">sees all tools</text>
+<polyline points="190,272 290,272" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
+<polygon points="290,272 281.9,275.9 281.9,268.1" fill="#7B8A92"/>
+<rect x="202.8" y="252.0" width="74.5" height="16" fill="#FBFAF6"/>
+<text x="240" y="264" font-size="12" text-anchor="middle" fill="#55646C">sees all tools</text>
+<text x="40" y="354" font-size="12.5" text-anchor="start" fill="#55646C">A citizen's model reads officer tool names and descriptions.</text>
+<text x="40" y="374" font-size="12.5" text-anchor="start" fill="#55646C">One missed role check would expose an officer write.</text>
+<rect x="550" y="90" width="150" height="56" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
+<text x="625.0" y="114.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Citizen's assistant</text>
+<text x="625.0" y="132.0" font-size="13" text-anchor="middle" fill="#55646C">citizen token</text>
+<rect x="550" y="244" width="150" height="56" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
+<text x="625.0" y="268.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Officer's assistant</text>
+<text x="625.0" y="286.0" font-size="13" text-anchor="middle" fill="#55646C">officer token</text>
+<rect x="810" y="84" width="190" height="68" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
+<text x="905.0" y="105.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">/mcp/citizen</text>
+<text x="905.0" y="123.0" font-size="13" text-anchor="middle" fill="#55646C">8 citizen tools</text>
+<text x="905.0" y="141.0" font-size="13" text-anchor="middle" fill="#55646C">own audience and scope</text>
+<rect x="810" y="238" width="190" height="68" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
+<text x="905.0" y="259.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">/mcp/officer</text>
+<text x="905.0" y="277.0" font-size="13" text-anchor="middle" fill="#55646C">3 officer tools</text>
+<text x="905.0" y="295.0" font-size="13" text-anchor="middle" fill="#55646C">own audience and scope</text>
+<polyline points="700,118 810,118" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
+<polygon points="810,118 801.9,121.9 801.9,114.1" fill="#7B8A92"/>
+<rect x="722.5" y="98.0" width="65.0" height="16" fill="#FCEEE4"/>
+<text x="755" y="110" font-size="12" text-anchor="middle" fill="#55646C">lists 8 tools</text>
+<polyline points="700,284 810,284" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
+<polygon points="810,284 801.9,287.9 801.9,280.1" fill="#7B8A92"/>
+<rect x="722.5" y="288.0" width="65.0" height="16" fill="#FCEEE4"/>
+<text x="755" y="300" font-size="12" text-anchor="middle" fill="#55646C">lists 3 tools</text>
+<polyline points="700,134 810,252" fill="none" stroke="#B8430F" stroke-width="1.6" stroke-dasharray="6 5"/>
+<polygon points="810,252 801.6,248.7 807.3,243.4" fill="#B8430F"/>
+<rect x="725.0" y="184.0" width="106.0" height="16" fill="#FCEEE4"/>
+<text x="778" y="196" font-size="12" text-anchor="middle" fill="#B8430F" font-weight="700">401 invalid_token</text>
+<text x="550" y="354" font-size="12.5" text-anchor="start" fill="#1F2A30">A citizen's client never sees the officer tools.</text>
+<text x="550" y="374" font-size="12.5" text-anchor="start" fill="#1F2A30">Each token names one endpoint, checked on every call.</text>
+</svg>

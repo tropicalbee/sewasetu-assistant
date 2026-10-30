@@ -189,6 +189,7 @@ tests/              Test suite
 docs/               Architecture, decisions, deployment, status, specs
 ```
 
-More detail: [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md),
+More detail: [design note](docs/DESIGN-NOTE.md), [why it is built this way](docs/DESIGN.md),
+[architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md),
 [verification status](docs/STATUS.md), [Director's note](docs/reference/director-note.md),
 [brief](docs/reference/assignment.md).

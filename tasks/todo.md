@@ -521,7 +521,7 @@ form page 15.
 - [ ] Owner read-through
 
 **Dependencies:** T22
-**Files:** `docs/DESIGN-NOTE.md`, `docs/SUBMISSION.md` (new)
+**Files:** `docs/DESIGN-NOTE.md`, `docs/DESIGN.md`, `docs/diagrams/`, `docs/SUBMISSION.md` (new)
 **Scope:** S
 
 ### Checkpoint 6
