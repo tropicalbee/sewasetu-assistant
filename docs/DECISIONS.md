@@ -1,5 +1,27 @@
 # Engineering decisions
 
+- **The scheme deadline stays enforced (owner, 30 Oct 2026).** 31 October 2026
+  at 23:59 IST, with no override or test setting. The form closes at the same
+  moment. After it, the assistant names the closure before any other refusal, no
+  longer issues upload links, and warns that a withdrawal cannot be followed by a
+  new application. Officers can still decide what was filed before it.
+- **A form's natural checks live in the shared rules (30 Oct 2026).** The
+  Director asks for the rules of the portal "or that such a form naturally should
+  have", and no counter would accept these. Both channels now refuse a birth year
+  that gives an age over 120 (`max_plausible_age`, not a scheme rule), a name with
+  no letters, an all-zero bank account, digits outside ASCII in the bank account
+  or date of birth, text over its column width, and control characters. These only
+  tighten what is accepted; the web form gained a server check of the declaration
+  the assistant already required.
+- **Requests are limited before they reach Flask (30 Oct 2026).** Starlette's
+  WSGI adapter buffers a whole body before Flask's limit applies, so `asgi.py` and
+  Caddy cut requests at 7 MiB, above Flask's friendly 6 MB message. Status sign-in
+  locks after five wrong passwords per mobile and address, because the password is
+  a date of birth.
+- **The image uses the tested versions (30 Oct 2026).**
+  `requirements/constraints-linux.txt` holds the versions the suite passes on, as
+  plain pip constraints. This stands in for the hash-locked file of D14, which needs
+  Docker to produce. It matters most for Starlette, whose WSGI module is deprecated.
 - **One source of pension rules.** Pure typed validation and packaged policy are
   shared by portal and MCP submissions. Age, deadline, required fields, bank
   checks and one-active-application-per-mobile behavior remain unchanged.

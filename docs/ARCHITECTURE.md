@@ -40,7 +40,7 @@ flowchart TB
 | `asgi.py` | Composition root combining Flask and fresh SDK lifespan managers |
 | `jobs/` | Pending-only statutory state transition and audit within one transaction |
 | `evaluation/` | Safe runtime report schema and fixed synthetic persona definitions |
-| root `evaluations/` | Development-only real SDK client scenarios; no production model executor |
+| root `evaluations/` | Development-only: scripted SDK scenarios and the model harness (`evaluations/model/`), which runs a real client on a synthetic stack |
 
 Web and authentication modules do not import the MCP SDK. The domain and database
 modules do not import HTTP adapters. Boundary regressions inspect imports;
@@ -127,14 +127,12 @@ worker. The daily Python scheduler retains environment configuration rather than
 passing credentials through cron. No service starts migrations automatically.
 
 SQLite adapters exist only in tests. Real PostgreSQL concurrency gates require
-an empty dedicated synthetic database and remain operator-run. The supplied seed
+an empty dedicated synthetic database and are operator-run. The supplied seed
 and original reference assets are preserved unchanged outside runtime packaging.
-Default evaluations use SDK calls with fixed synthetic clocks and database
-assertions, with a strict redacted dashboard schema. Actual external model/client,
-PostgreSQL, container and deployment behavior need independent deployment gates.
+Scripted evaluations use SDK calls with fixed synthetic clocks and database
+assertions. Model evaluations run a real client against a local synthetic stack.
+Both publish through a strict redacted dashboard schema.
 
-Known production follow-ups: individual officer accounts/block grants,
-application-number uniqueness and signing-key cold-start serialization. The
-current Starlette WSGI adapter is deprecated; replacement requires compatibility
-testing. Deployment approval depends on resolving relevant follow-ups and
-passing real database and service gates, not solely on synthetic tests.
+The local stack, PostgreSQL gates and both real-client sign-ins have run; see
+[STATUS](STATUS.md). The HTTPS deployment has not. The Starlette WSGI adapter is
+deprecated, so the image must keep a tested Starlette version until it is replaced.

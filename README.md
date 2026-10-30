@@ -1,218 +1,194 @@
 # Seva Setu
 
-Seva Setu is an old-age pension portal with authenticated citizen and department
-assistant tools. The Flask portal and PostgreSQL database are the system of
-record. Two independent MCP resources expose citizen and officer workflows over
-Streamable HTTP, using the portal's OAuth authorization server.
+Seva Setu (written "Sewa Setu" in the portal) is the old-age pension portal of a
+fictional state: Rs 250 a month for residents aged 60 or above. This project lets
+any MCP-capable AI assistant help a citizen apply and follow up, and help a block
+officer review and decide.
 
-Citizens can check eligibility, upload age proof privately, submit an application,
-track it and withdraw a pending request. Officers can review their pilot queue,
-inspect proof and record decisions with an audit trail. The assistant pilot
-covers **Sonari and Rajapara** by default; the portal supports all supplied blocks.
+The supplied Flask portal and PostgreSQL database stay the system of record. The
+assistant is one more way in. It follows the same rules, and whatever it does
+appears in the portal.
 
-## Repository
+**Status:** runs and is tested locally on Docker Compose. **It is not deployed yet,
+so there are no public links.**
+
+## The two MCP endpoints
+
+Both use Streamable HTTP and share one listener with the portal. There is no
+trailing slash.
+
+| Endpoint | For | Sign-in | Tools |
+|---|---|---|---|
+| `/mcp/citizen` | A citizen, or a family member or CSC operator helping them | Browser, with an OTP to the citizen's mobile | `citizen_scheme_info`, `citizen_check_eligibility`, `citizen_prepare_document_upload`, `citizen_preview_application`, `citizen_submit_application`, `citizen_list_applications`, `citizen_application_status`, `citizen_withdraw_application` |
+| `/mcp/officer` | A block officer | Browser, with an officer username and password | `officer_list_applications`, `officer_get_application`, `officer_decide_application` |
+
+Sign-in is the portal's own OAuth (authorization code with PKCE). Each endpoint has
+its own audience, scope and role, so a citizen token is refused on `/mcp/officer`
+and a citizen's assistant never sees officer tools.
+
+- **Subset of blocks:** the assistant can apply and decide only in Sonari and
+  Rajapara (`MCP_ENABLED_BLOCKS`). The portal serves every block.
+- **Private by design:** the assistant never handles OTPs, passwords or proof
+  files. The citizen uploads age proof through a short-lived link.
+- **Officers stay in charge:** decisions need explicit confirmation and a reason,
+  recorded against the officer's name.
+
+## Rules
+
+Both channels share one validator and one database.
+
+- Age 60 or above, with age proof attached.
+- One live application per mobile, and one per person (bank account plus date of
+  birth).
+- An application still pending after 15 days is approved automatically. Officers
+  cannot decide it after that.
+- **Applications close on 31 October 2026 at 23:59 IST.** After that, the portal and
+  the assistant both refuse new applications. Status checks and officer decisions on
+  existing applications keep working.
+
+## Run it locally
+
+You need Docker with Compose. Create `infrastructure/.env` with your own private
+values:
 
 ```text
-src/sevasetu/        Installable backend and packaged frontend resources
-  domain/           Pension policy, validation and IST clock
-  database/         Connection lifecycle and application persistence
-  auth/             OAuth, OTP and browser identity
-  web/              Flask routes, templates and static CSS
-  mcp/              Citizen/officer tools and resource authorization
-  jobs/             Deemed-approval scheduler
-  evaluation/       Runtime synthetic-report validation and persona definitions
-services/sms_gateway/  Separate development SMS simulator
-database/           Schema, additive migrations and supplied seed
-infrastructure/     Container definitions and Compose configuration
-tests/              Lightweight regressions and opt-in PostgreSQL gates
-evaluations/        Development SDK runner and redacted synthetic reports
-docs/               Architecture, decisions, tasks, status and reference material
-requirements/       Windows environment snapshot
-local-data/         Ignored uploads, test scratch, backups and archived layout
+DB_PASSWORD=<random>
+ADMIN_PASSWORD=<random>
+SECRET_KEY=<random, 32 or more characters>
+SMS_SIMULATED=true
+SMS_SIMULATED_IMPORTED_BEFORE=2026-10-01 00:00
 ```
 
-See [the architecture](docs/ARCHITECTURE.md) for module contracts, data flows and
-security boundaries. Server-rendered templates are the frontend; no JavaScript
-build pipeline is required. No external LLM provider is embedded in the backend.
-MCP clients supply their own model and obtain authority through portal sign-in.
+Start it. The first start loads 100,000 seeded applications and takes a few minutes.
 
-Requirements come from the [Director's note](docs/reference/director-note.md)
-(transcript of `docs/reference/director-note.mp3`) and the
-[written brief](docs/reference/assignment.md). Engineering context is maintained
-in [decisions](docs/DECISIONS.md), [tasks](docs/TASKS.md) and
-[verification status](docs/STATUS.md).
-
-## Installation
-
-Use Python 3.11 or later and a separately prepared PostgreSQL instance. These
-commands create a local environment and install the package with test tools:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+```sh
+docker compose -p sewasetu-local --env-file infrastructure/.env -f infrastructure/compose.yaml up -d --build
+python infrastructure/smoke.py http://localhost:8000
 ```
 
-`pyproject.toml` is the dependency and package source of truth.
-`requirements/lock-windows.txt` preserves the prior Windows environment snapshot;
-it is not a portable Linux lockfile. No dependency installation is performed by
-application startup or test entry points.
+Add an officer. The command asks for a password.
 
-## Configuration
+```sh
+docker compose -p sewasetu-local --env-file infrastructure/.env -f infrastructure/compose.yaml exec app python -m sevasetu.auth.officers add tester.officer --name "Test Block Officer" --blocks Sonari,Rajapara
+```
 
-Set environment variables privately before starting the service. Do not place
-credentials in source or synthetic reports.
-
-| Variable | Purpose / default |
+| Page | Address |
 |---|---|
-| `PUBLIC_BASE_URL` | Canonical portal URL including port; `http://localhost:8000` |
-| `SECRET_KEY` | Persistent private browser-session key; HTTPS requires at least 32 characters |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Department login; username `admin`, password unset (login disabled) |
-| `DATABASE_URL` | PostgreSQL DSN, preferred when set |
-| `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | libpq-style alternatives; localhost, 5432, sewasetu, sewasetu, no embedded password |
-| `SMS_GATEWAY_URL` | Messaging gateway; `http://localhost:8025` |
-| `SMS_SIMULATED` | `true` shows each browser its own OTP messages from the simulated gateway on the OTP pages, plus a test-deployment banner; `false`. Keep `false` with a real SMS provider |
-| `SMS_SIMULATED_IMPORTED_BEFORE` | Required when `SMS_SIMULATED=true`: IST time such as `2026-10-01 00:00`; mobiles with an application submitted before it never get the panel |
-| `UPLOAD_DIR` | Private writable storage; `local-data/uploads` relative to launch directory |
-| `MCP_ENABLED_BLOCKS` | Assistant pilot; `Sonari,Rajapara` |
-| `OAUTH_CLIENT_METADATA_HOSTS` | Trusted HTTPS metadata host allowlist; disabled when unset |
-| `EVALUATION_REPORT_PATH` | Dashboard report; `evaluations/reports/latest.json` relative to launch directory |
+| Portal | <http://localhost:8000/> |
+| Citizen status | <http://localhost:8000/status> |
+| Officer sign-in | <http://localhost:8000/admin> |
+| Evaluation dashboard | <http://localhost:8000/eval-dashboard> |
 
-An HTTP development process can generate an ephemeral session key when unset;
-set a persistent private key for deployments and restarts. HTTPS enables secure
-cookies. URL validation rejects embedded credentials, queries and fragments.
-Scheme policy is packaged in `domain/policy.ini`, separate from credentials.
+`SMS_SIMULATED=true` is for test deployments only. No real SMS is sent: each browser
+sees its own OTP on a Simulated SMS panel on the OTP page. The panel is not shown
+for numbers that already hold a seeded application.
 
-For a fresh database, review `database/schema.sql` before user-managed
-initialization. Existing databases need the additive migrations in
-`database/migrations/`, applied in order; migration 002 ends legacy refresh
-grants without family lineage, requiring sign-in again; 003 adds officer
-accounts and sign-in throttling; 004 adds the beneficiary lookup index; 005
-adds per-client request counters for OTP and registration limits. The
-supplied seed is preserved under
-`database/seed/` and must be treated as private data. Schema and migration
-execution require operator review; application startup does not run migrations.
+## Connect an assistant
 
-## Development
+This is the setup used with Claude Code. Save it as `mcp.json`, then start Claude
+Code with `claude --model haiku --mcp-config mcp.json --strict-mcp-config`.
 
-With the package installed and database configured, start the public listener:
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn sevasetu.asgi:application --host 127.0.0.1 --port 8000 --no-access-log
+```json
+{
+  "mcpServers": {
+    "sevasetu-citizen": {"type": "http", "url": "http://localhost:8000/mcp/citizen", "oauth": {"callbackPort": 43101}},
+    "sevasetu-officer": {"type": "http", "url": "http://localhost:8000/mcp/officer", "oauth": {"callbackPort": 43102}}
+  }
+}
 ```
 
-For an existing environment without an editable installation, add `--app-dir src`.
-The portal, `/mcp/citizen`, `/mcp/officer` and `/eval-dashboard` share that listener.
-The MCP endpoints have no trailing slash. Discovery is available at
-`/.well-known/oauth-authorization-server` and
-`/.well-known/oauth-protected-resource/mcp/{citizen,officer}`.
+`callbackPort` was needed because the client's default port could not be bound on
+the test PC. It is a client setting, not a portal one.
 
-The separate simulator can be started with
-`.\.venv\Scripts\python.exe services/sms_gateway/app.py`. It does not deliver SMS
-to real phones. Its portal console at `/__gateway/` requires department login.
-Deployments need an appropriate messaging gateway and private network access.
+## How evals work
 
-Citizens authenticate on the portal with OTP; private status access also requires
-OTP after the supplied DOB password. Assistants never collect OTPs, passwords or
-proof bytes. Citizen upload links return opaque document references for tool use.
-Both MCP servers publish usage instructions, annotated tools and typed input
-and output schemas; refusals are returned as MCP errors carrying a stable
-`error.code`. Citizens and officers can look applications up by SSP number.
-Applying and withdrawing through the assistant are limited to the pilot blocks,
-while citizens can read their own status in any block.
-Officer tools require a separate officer token and explicit confirmed decisions.
+Each evaluation is a person we invented, played against the assistant through a real
+client, and then checked in the database.
 
-The environment-configured department account (`ADMIN_USERNAME`) keeps access to
-every block and alone issues program tokens. Named block officers sign in with
-their own accounts and see, review and decide only their granted blocks, in
-both the portal and the officer MCP; decisions record their username. Five
-failed sign-ins lock an account for 15 minutes. Manage officers with:
+- **Model suite (`evaluations/model/`):** Claude Code on `claude-haiku-5-5` is the
+  assistant. A second model call plays the person. There are 13 people: 10 citizens
+  (P1 to P10) and 3 officers (O1 to O3). Each has a name, age, village, way of
+  talking, goal and required end state. Sign-in is the real portal sign-in. Checks
+  are fixed in advance: database rows, audit rows, the SMS, the order of tool calls,
+  the number the person was told, and that nobody was asked for an OTP or password.
+- **Scripted suite (`python -m evaluations`):** 10 fixed scenarios through the real
+  MCP SDK, on a synthetic SQLite fixture, with no model.
 
-```powershell
-$env:OFFICER_PASSWORD = "<private passphrase, 12+ characters>"
-.\.venv\Scripts\python.exe -m sevasetu.auth.officers add sonari.bdo --name "Full Name" --blocks Sonari
-.\.venv\Scripts\python.exe -m sevasetu.auth.officers list
-.\.venv\Scripts\python.exe -m sevasetu.auth.officers disable sonari.bdo
+All data is synthetic, on a separate evaluation database. Reports are in
+`evaluations/reports/` and are shown at `/eval-dashboard`. The model harness refuses
+any target that is not a loopback address, and any database that is not a marked
+evaluation database. See [evaluations/README.md](evaluations/README.md).
+
+### Real results
+
+Model suite, 30 October 2026, `claude-haiku-5-5`:
+
+| Run | All people | Citizens (target 80%) | Officers |
+|---|---|---|---|
+| First: 1 run each, commit `f5276bc` | 9 of 13 (69%) | 7 of 10 (70%) | 2 of 3 |
+| Second: 3 runs each, commit `7bbc9e4` | 35 of 39 (90%) | 28 of 30 (93%) | 7 of 9 |
+| Final: 3 runs each, commit `f347179` | **37 of 39 (95%)** | **28 of 30 (93%)** | **9 of 9** |
+
+The final run made 144 tool calls with no tool errors.
+
+**The portal and its tools did not change between these runs.** The gain came from
+correcting the simulated people and the harness. Both final failures came from the
+simulated person: in P3 run 3 it stopped partway through the second citizen, and in
+P9 run 2 it kept waiting until the message limit. No check found a wrong database
+state. These numbers cover one model and one set of invented people, so they are
+not a promise for other people or models.
+
+The dashboard lists 7 findings. Two are product gaps left open: the assistant has no
+helpline or block office contact to give, because none exists in the portal, and a
+wrong bank account cannot be edited, only withdrawn and applied for again.
+
+Other checks that ran:
+
+| Check | Result |
+|---|---|
+| Director's scenario: Claude Code on Haiku, both endpoints, local stack | Citizen applied, officer approved. Database, audit, SMS and both portal pages agreed |
+| PostgreSQL 15: fresh and upgrade schemas | Both load; migrations 001 to 006 apply; schemas identical |
+| PostgreSQL concurrency tests | 7 passed |
+| Local stack with `SMS_SIMULATED=true` | All services healthy; `smoke.py` 7 checks, 0 failed |
+| Speed on 100,001 rows, one PC, 20 requests each, 5 of the 11 tools | Median 28 to 128 ms, slowest 448 ms. The target is under 1 s at p95 on the VM, which is not measured yet. Not a load test |
+| Tool calls for a plain application (P1, 3 runs) | 5 each. The target is at most 6 |
+
+## Tests
+
+```sh
+python -m venv .venv
+.venv/Scripts/python -m pip install -e ".[test]"
+.venv/Scripts/python -m pytest -q --tb=short
+.venv/Scripts/python -m evaluations
 ```
 
-Without `OFFICER_PASSWORD` the command prompts for the password.
+The default suite uses synthetic SQLite fixtures and the real MCP SDK.
+Latest full run: 723 passed, 1 skipped. The skip is a symlink test this Windows
+account cannot run. PostgreSQL tests need a new empty `sewasetu_eval_*` database:
+see `tests/integration/postgres.py`.
 
-The original scheme rules remain: age at least 60, required applicant/village/
-block/bank details and proof, supplied bank/IFSC validation, one active application
-per mobile, and a window ending **31 October 2026 at 23:59 IST**. Deemed approval
-applies to pending applications older than 15 days. Both channels additionally
-apply checks the form implies: one active application per beneficiary (bank
-account and date of birth, whichever mobile applies), gender and marital status
-limited to the form's choices, and unique application numbers. Officers cannot
-decide an application once deemed approval applies. The scheduler runs once with
-`python -m sevasetu.jobs.deemed_approval`; `--schedule` runs immediately then daily
-at 02:00 IST. Application and audit timestamps preserve the existing IST schema
-convention independently of the host timezone.
+## Not verified yet
 
-## Validation
+- HTTPS, the VM, backups and the restore drill. The files and the
+  [runbook](docs/DEPLOYMENT.md) exist, but they have never been run.
+- Fixes made after the final model run at `f347179`. They have tests, but no model
+  run, image build or browser check yet. See [STATUS](docs/STATUS.md).
+- Assistant clients other than Claude Code.
+- Write speed and any load test.
+- `/eval-dashboard` at 320 px width in a browser.
 
-The default suite uses fresh workspace-local synthetic SQLite fixtures and the
-real MCP SDK. It covers portal/authentication, ownership, strict tool inputs,
-proof handling, transactional effects, evaluation privacy, module boundaries,
-scheduler idempotency and a temporary loopback HTTP listener:
+## Layout
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q --tb=short
-.\.venv\Scripts\python.exe -m evaluations
+```text
+src/sevasetu/       Portal, OAuth, MCP tools, rules, jobs, dashboard
+services/           Simulated SMS gateway
+database/           Schema, migrations, supplied seed
+infrastructure/     Compose files, Caddy, backup, smoke checks
+evaluations/        Scripted and model harnesses, published reports
+tests/              Test suite
+docs/               Architecture, decisions, deployment, status, specs
 ```
 
-See [evaluation scope](evaluations/README.md). Ten scripted personas exercise
-SDK calls and database expectations; actual model conversations remain pending.
-The dashboard validates reports before rendering and publishes only synthetic,
-redacted projections. Scripted outcomes do not establish language comprehension.
-
-Real PostgreSQL gates are deliberately excluded from default discovery. They
-require a **new empty** dedicated database named `sewasetu_eval_*`, a private
-`SEWASETU_TEST_DATABASE_URL`, and a new unused workspace scratch path:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest tests/integration/postgres.py -q --basetemp=local-data/pg-UNIQUE --tb=short
-```
-
-Replace `UNIQUE` for every run. The preflight refuses existing scratch paths and
-databases containing user tables; gates retain their synthetic records. They do
-not load the private seed. SQLite tests cannot verify PostgreSQL advisory locks,
-concurrent transaction semantics or seed-scale performance.
-
-Build the wheel without fetching dependencies when the build backend is installed:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist .
-```
-
-Templates, CSS, policy and runtime report definitions are packaged with the app.
-Development runners, tests, database snapshots and the SMS simulator are excluded.
-
-## Deployment gates
-
-The VM deployment (HTTPS through Caddy, secrets, first start, backups, restore
-drill, updates, rollback) is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md); it has
-not been executed yet.
-
-`infrastructure/compose.yaml` uses repository-root build contexts and packaged
-entry points. It requires private `DB_PASSWORD`, `ADMIN_PASSWORD`, `SECRET_KEY`
-and the canonical `PUBLIC_BASE_URL`. Its default Compose project name preserves
-the original named-volume prefix. It publishes the portal on `127.0.0.1:8000`
-only; `SMS_SIMULATED` defaults to `false`. `infrastructure/smoke.py <base URL>`
-runs read-only checks against a running stack (standard library only), and
-[docs/EVALUATION-STACK.md](docs/EVALUATION-STACK.md) describes the separate
-synthetic stack for model evaluations. Logs go to standard output; disable proxy access
-logging for OAuth codes and upload-ticket URLs. Containers run as unprivileged
-users and restart unless stopped; the portal starts after PostgreSQL reports
-ready, and `/healthz` reports `ok` or `unavailable` (HTTP 503) without details.
-Terminate TLS at a reverse proxy and set `FORWARDED_ALLOW_IPS` to its address so
-per-client OTP limits see the citizen's address; Uvicorn runs with
-`--proxy-headers`. Use one ASGI worker until shared
-signing-key cold-start behavior is verified.
-
-Container builds and startup, PostgreSQL gates, migrations, full seed
-compatibility, external OAuth clients, real-model evaluations and deployment have
-**not yet been verified**. Starlette's WSGI adapter currently emits a deprecation
-warning; replacing it is a separate compatibility change. Application-number
-uniqueness and concurrent signing-key creation also require follow-up before
-production sign-off. See [verification status](docs/STATUS.md) and
-[tasks](docs/TASKS.md).
+More detail: [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md),
+[verification status](docs/STATUS.md), [Director's note](docs/reference/director-note.md),
+[brief](docs/reference/assignment.md).

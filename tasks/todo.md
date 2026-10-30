@@ -384,7 +384,7 @@ resolves inside `UPLOAD_DIR`.
 
 **Verification:**
 - [x] Tests for each retention rule and both file guards; full suite passes (27 Oct 2026). The symlink guard test is skipped on the development machine (Windows account cannot create symlinks); not run until a Linux or privileged run
-- [ ] Scheduler run on PostgreSQL in Compose: not run (no Docker in this session; T12)
+- [x] Scheduler run on PostgreSQL in Compose: `housekeeping_completed` with all counts 0 (T12, 30 Oct 2026)
 
 **Dependencies:** None
 **Files:** `src/sevasetu/jobs/housekeeping.py` (new), `src/sevasetu/jobs/deemed_approval.py`, `infrastructure/compose.yaml` (scheduler gets `UPLOAD_DIR` and the uploads volume), `tests/test_jobs.py`
@@ -415,6 +415,8 @@ updates, rollback, reboot check (D8, NFR-1, NFR-4).
 
 **Description:** Produce `requirements/lock-linux.txt` with hashes inside a
 throwaway Python 3.11 container and install from it in the Dockerfile (D14).
+Stopgap in place, 30 Oct 2026: `requirements/constraints-linux.txt` pins the tested
+versions without hashes; the image build with it has not run.
 
 **Acceptance criteria:**
 - [ ] Image installs only from the lock file; two builds give identical `pip freeze`
@@ -444,6 +446,37 @@ restore drill.
 **Dependencies:** T19, T20, Checkpoint 4
 **Files:** `docs/STATUS.md`
 **Scope:** S (agent)
+
+## T21a: Rebuild and re-check after the release review
+
+**Description:** The release review changed code and images after the final model
+run. Rebuild the local stack with the constraints file, run `smoke.py` and
+`docker compose ... config`, and repeat P1 and O1 once if the owner approves.
+
+**Acceptance criteria:**
+- [ ] Image builds with `requirements/constraints-linux.txt`; smoke passes
+- [ ] `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config --quiet` exits 0
+
+**Verification:**
+- [ ] **Human-run**; outputs recorded in STATUS.md
+
+**Dependencies:** None; before T21
+**Files:** `docs/STATUS.md`
+**Scope:** S
+
+## T21b: Open cases for the officer test
+
+**Description:** All seeded PENDING cases are deemed approved on first start, and
+no application can be filed after 31 Oct 23:59 IST. Before then, the owner files a
+few clearly synthetic applications in Sonari and Rajapara on the deployment, so an
+assessor's officer assistant has cases to decide. They stand approved 15 days later.
+
+**Acceptance criteria:**
+- [ ] Pending cases exist on the deployment before the deadline, in both pilot blocks
+
+**Dependencies:** T21
+**Files:** none
+**Scope:** XS
 
 ### Checkpoint 5
 - [ ] Release criteria met on the deployment; owner review
@@ -475,7 +508,9 @@ ARCHITECTURE (as built), README (configuration incl. new variables), DECISIONS
 **Description:** One-page design note (three decisions that mattered, one to
 change), Loom outline (3 minutes: achievement, two-MCP design, personas and evals,
 lessons), tester guide (connecting a client, OTP panel, officer login delivered in
-the form only), and submission checklist per `BR§6`.
+the form only), and submission checklist per `BR§6`. The form has no design-note
+field: keep it at `docs/DESIGN-NOTE.md` and name it in the free-text question on
+form page 15.
 
 **Acceptance criteria:**
 - [ ] Design note fits one page and matches the code

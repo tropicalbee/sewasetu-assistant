@@ -17,11 +17,10 @@ results and checks are bounded redacted projections; no phones, tokens, bank
 values, proof paths or raw database rows are published. `EVALUATION_REPORT_PATH`
 can select another report destination for deployment.
 
-Results are **deterministic scripted MCP-client scenarios**, not LLM conversations.
-Language/manner fields define future model coverage; scripts do not establish
-language understanding. The assisted/shared-phone scenario verifies ownership
-and applicant-name preservation. Conversational assistance, real PostgreSQL,
-seed-scale concurrency and external client/model checks remain pending.
+These results are **deterministic scripted MCP-client scenarios**, not LLM
+conversations. Scripts do not establish language understanding. The
+assisted/shared-phone scenario verifies ownership and applicant-name
+preservation. Model conversations are covered below.
 
 ## Model conversations (`evaluations/model/`, T14-T15)
 
@@ -36,7 +35,8 @@ $env:SEWASETU_EVAL_OFFICER_USERNAME = "<tester officer>"; $env:SEWASETU_EVAL_OFF
 .\.venv\Scripts\python.exe -m evaluations.model --model <id> --persona P1 --runs 1 --approve-model-spend
 ```
 
-The stack under test must (not yet set up or run; no Compose file for it exists):
+[docs/EVALUATION-STACK.md](../docs/EVALUATION-STACK.md) gives the exact commands,
+including `PYTHONPATH=src`. The stack under test must:
 
 - run with `PUBLIC_BASE_URL` equal to `--base-url` (default `http://localhost:8000`);
   the harness compares it with the advertised OAuth issuer and refuses otherwise;
@@ -52,4 +52,4 @@ The stack under test must (not yet set up or run; no Compose file for it exists)
 Each run uses its own synthetic mobiles (`600000` + persona, run and slot digits)
 and bank accounts, so three runs share one database without colliding. The report
 (`reports/model-latest.json`, report version 2) is validated before it is written
-and again by `/eval-dashboard`.
+and again by `/eval-dashboard`. `reports/model-first.json` keeps the first suite run.

@@ -225,7 +225,7 @@ The release is ready for testers when all of these hold:
 
 | ID | Question | Why it is yours |
 |---|---|---|
-| Q1 | The scheme window closes 31 Oct 23:59 IST. Is the test window later than that, and if so will the department extend it in `policy.ini`? | Policy change; engineering must not change it |
-| Q2 | What is the submission deadline? The brief in the repository does not state one; an earlier README said 18 October 2026 | Determines schedule |
+| Q1 | Answered by the owner on 30 October 2026: the scheme window stays closed after 31 Oct 23:59 IST, with no override | Policy change; engineering must not change it |
+| Q2 | Answered: the application form closes on 31 October 2026 at 23:59 IST (form page 2) | Determines schedule |
 | Q3 | Which VM provider and hostname? (Without a domain, an `sslip.io` hostname for the VM's IP works for HTTPS) | Cost and account access |
 | Q4 | Approve model spend for real-model evaluations (Claude Code with a small model). Cost is measured on one persona run first and shown to you before the full suite ([trd.md](trd.md) §9.2) | Cost and credentials |

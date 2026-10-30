@@ -101,9 +101,9 @@ uploads proof without a browser session, submits, and finds the SMS.
 
 ### Phase 4: Runtime verification (P0, Lane B, owner approvals)
 
-- [ ] T11: PostgreSQL: fresh init with seed, upgrade path, gates
-- [ ] T12: Local Compose stack with smoke script
-- [ ] T13: Director's scenario with a real MCP client, both roles, locally
+- [x] T11: PostgreSQL: fresh init with seed, upgrade path, gates
+- [x] T12: Local Compose stack with smoke script
+- [x] T13: Director's scenario with a real MCP client, both roles, locally
 
 **Checkpoint 3:** gates pass on PostgreSQL; the Director's scenario works
 locally with database evidence; turn counts recorded. Owner review before
@@ -111,10 +111,10 @@ spending on model evaluations.
 
 ### Phase 5: Model evaluations and dashboard (P1)
 
-- [ ] T14: Harness: real OAuth sign-in, one persona (P1), report v2
-- [x] T15: Persona suite P1-P10, O1-O3 with fixtures and checks (offline; PostgreSQL not run)
-- [ ] T16: `/eval-dashboard` v2
-- [ ] T17: Run three times per persona, fix findings, re-run, record
+- [x] T14: Harness: real OAuth sign-in, one persona (P1), report v2
+- [x] T15: Persona suite P1-P10, O1-O3 with fixtures and checks
+- [x] T16: `/eval-dashboard` v2 (320 px browser check not run)
+- [x] T17: Run three times per persona, fix findings, re-run, record
 
 **Checkpoint 4:** model and scripted reports valid and shown; findings recorded
 truthfully; full suite passes.
@@ -122,7 +122,7 @@ truthfully; full suite passes.
 ### Phase 6: Production hardening and deployment (P0/P1)
 
 - [x] T18: Daily housekeeping of expired secrets and unsubmitted proof files (D11)
-- [ ] T19: Deployment files: Caddy override, `.env.example`, runbook with backups (D8)
+- [x] T19: Deployment files: Caddy override, `.env.example`, runbook with backups (D8); not yet run
 - [ ] T20: Hash-locked Linux requirements used by the image (D14)
 - [ ] T21: VM deployment, public smoke test, Director's scenario on the public URL (owner-run)
 

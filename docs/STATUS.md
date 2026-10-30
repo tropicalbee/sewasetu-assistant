@@ -15,6 +15,9 @@ still outstanding (see below).
 
 | Check | Result |
 |---|---|
+| `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, after the release review) | 723 passed, 1 skipped in 222.51s; one Starlette WSGI deprecation warning. Compile exit 0. `python -m evaluations` not run separately: it runs `tests/test_evals.py`, which is in this suite |
+| Same suite with `portal.now_ist` set to 5 Nov 2026 by a temporary plugin (30 Oct 2026) | 723 passed, 1 skipped: tests that use the portal clock do not depend on today's date |
+| `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, before the release review) | 628 passed, 1 skipped in 303.52s; one Starlette WSGI deprecation warning |
 | `python -m evaluations.model --model claude-haiku-5-5 --persona P1 --runs 1 --approve-model-spend` on the synthetic evaluation stack (30 Oct 2026, T14) | 1 of 1 passed, 9 of 9 checks; 5 tool calls, 0 tool errors; assistant cost USD 0.0201, persona cost not measured; see T14 below |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, T14 fixes) | 605 passed, 1 skipped in 121.65s; one Starlette WSGI deprecation warning. Compile exit 0. `python -m evaluations` not re-run: no MCP change |
 | Model suite, all 13 personas three times, `claude-haiku-5-5` (30 Oct 2026, T17, third and final run) | 37 of 39 passed (95%); citizens 28 of 30 (93%, above the 80% target), officers 9 of 9; 144 tool calls, no tool error; USD 0.6835; see T17 below |
@@ -48,9 +51,49 @@ still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## Speed on the full database (30 October 2026, uncommitted)
+## Release review (30 October 2026, uncommitted)
 
-No latency target is written in the brief, README or PRD. Measured on the T12
+Requirements were checked against the brief, the Director's note, form pages 1 to
+16 and the code. Three fresh-context reviews ran (correctness, security, deployment
+walkthrough), read-only, and a fourth reviewed the fixes. No Critical finding. No
+path found for a citizen to reach officer tools, or for the assistant to get a
+pension the web form refuses.
+
+The handout's original README was not found: not in Git (the first README, commit
+`9a23b48`, is already rewritten) and not in the backup (13 Oct, already edited). The
+handout is outside this project.
+
+Fixed, each test seen failing first (`tests/test_release_review.py`: 70 failed, 14
+passed as coverage of behaviour that was already right; then 7 more failed from the
+fourth review, one of them a kiosk session my first fix had left open):
+
+- Closure: the assistant names it before any document error and gives no upload link after it; withdrawing after closure warns that it is final, on both channels; the exact 23:59:00 and 23:59:01 boundary is tested.
+- Shared rules: see [DECISIONS](DECISIONS.md). The web form could return a 500 on long text and cut long names; both channels now refuse them the same way.
+- Sign-in: non-ASCII mobiles refused; a non-ASCII OTP, CSRF token or consent value is a wrong answer, not a 500; a second press of Send OTP keeps the sign-in, and a press for another number ends the previous session.
+- Abuse: request body limit, status sign-in lockout, password-reset and `/oauth/authorize` limits, bounded `state` and `redirect_uris`.
+- Sessions: application pages are never cached; revoking an access token, even an expired one, ends the sign-in; changing an officer's password or disabling them ends their sign-ins.
+- Officer assistant: instructions treat application text as data.
+- Web: friendly message for an oversized upload; decision reason on the status page; block names in any case on the assistant.
+- Deployment files: tested versions pinned, log rotation, Caddy limits, runbook gaps (branch, deploy key, static IP, uptime check, live restore).
+
+These change code after the final model run at `f347179`. No model run, Docker
+build or browser check has covered them. Not run: `docker compose config`, an image
+build with the constraints file, Caddy with the new directives.
+
+Known and left open:
+
+- Non-ASCII names print as `?` on the acknowledgment PDF: needs an embedded Unicode font (handout behaviour).
+- No Content-Security-Policy: not added, because it cannot be checked without a browser.
+- No per-mobile upload quota, and files from abandoned web sessions are never swept (D11): watch disk use on the VM.
+- An abandoned form stays in the signed session for up to 2 hours on a shared browser.
+- No injection persona: the officer instruction above has no model test.
+- The admin list has no `id` tie-break, so a case can repeat between pages (handout behaviour).
+
+## Speed on the full database (30 October 2026)
+
+The target is NFR-2 in [trd.md](spec/trd.md): p95 under 1 s for every tool on the
+deployment VM with 100k applications. This check was not on the VM and covers 5 of
+the 11 tools, so NFR-2 is not yet met or failed. Measured on the T12
 stack (100,001 applications, Docker Desktop on this PC, one app worker) with
 `local-data/perf/latency.py`: 20 requests each in sequence, then 8 side by side.
 
@@ -71,7 +114,7 @@ or the VM.
 ## T17 third suite run (30 October 2026): final report
 
 Owner-approved: all 13 personas, 3 runs each, `claude-haiku-5-5`, Claude Code
-2.1.312, commit `f347179`, new stack `sewasetu-eval-t17c`, empty database,
+2.1.314, commit `f347179`, new stack `sewasetu-eval-t17c`, empty database,
 `smoke.py` 7 checks, 0 failed. Outputs are in `local-data/t17c/`. Duration about
 85 minutes; USD 0.6835, client-reported, not a bill.
 
@@ -89,6 +132,10 @@ The two failures, both the simulated person, not the portal or the assistant:
 
 - P3 run 3: Ranu Gogoi submitted and signed out correctly. The simulated operator ended the conversation partway through Kamal Saikia's details (`applications_for_second_mobile` 0 of 1). Evaluation limit.
 - P9 run 2: every check passed; the simulated son kept waiting on a bank call until the message limit. Evaluation limit.
+
+NFR-3 (at most 6 tool calls for an application): P1 used 5 in all three runs.
+Harder cases used more: P10 8 to 9 (withdraw and apply again), P3 9 to 10 across
+two applications.
 
 No further fixes were made: these are the simulated person's variation, and more
 tuning would fit the test, not improve the product. Reports kept:
@@ -145,10 +192,10 @@ test seen failing first; pass checks unchanged and pinned:
 Other effect seen: runs share one database, so O1 runs 2 and 3 saw run 1's
 undecided case. Their own checks passed on their own cases.
 
-**Open, owner decision:** `scheme_deadline` closes applications on 31 Oct 2026
-23:59 and the deployed portal enforces it. Anyone testing after that cannot
-submit, through the assistant or the web form, which would block the Director's
-scenario. PRD question Q2 (the submission deadline) is unanswered. Not changed.
+**Owner decision (30 Oct):** `scheme_deadline` stays enforced at 31 Oct 2026
+23:59, with no override. After that, new applications are refused through both
+the assistant and the web form. The form's deadline is the same moment (page 2),
+which answers PRD question Q2.
 
 ## T15 results (30 October 2026)
 
@@ -385,6 +432,7 @@ Open, not changed:
 - Housekeeping's `LIKE` reference check scans `applications` once per expired document (daily job; accepted). The row-before-file order is fixed (27 Oct, below).
 - The 10-minute run limit is checked between model calls, so a run can exceed it by up to one 300 s call.
 - Fixed 27 Oct (below): the base `compose.yaml` publishing 8000 on all interfaces; no compose file for the evaluation stack.
+- The officer queue holds no seeded case after the first scheduler run, and no new case can be filed after the deadline: see T21b.
 
 TDD note: the v2 validator was written before its tests, and the T15 tests were
 written first but not run red before the code. Every other slice was seen to
@@ -532,12 +580,11 @@ No files were deleted during restructuring.
 ## Not yet verified
 
 - HTTPS override, Caddy, backups, restore drill and the runbook (T19, human-run)
-- Fixtures and officer personas on PostgreSQL (T15), and the dashboard in a browser at 320 px (T16). The harness has run P1 once on a live stack (T14)
+- `/eval-dashboard` in a browser at 320 px (T16)
 - Container build and startup on the deployment VM (verified locally on Docker Desktop in T12)
-- Write speed and load on the deployment (reads measured locally on the full seed, 30 Oct)
+- NFR-2 on the VM, write speed and load (reads measured locally on the full seed, 30 Oct)
 - External MCP clients other than Claude Code (Claude Code completed both sign-ins locally in T13)
-- Real-model persona evaluations beyond one P1 run
-- Deployment, HTTPS, reverse-proxy address forwarding and messaging-gateway integration
+- Deployment, reverse-proxy address forwarding and a real messaging gateway
 
 Synthetic SQLite tests do not establish PostgreSQL locking, concurrency or
 deployment readiness. Known production follow-ups are listed in
