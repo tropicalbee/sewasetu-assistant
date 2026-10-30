@@ -98,23 +98,35 @@ def parse_persona(output: str) -> tuple[str, bool, float]:
 def persona_prompt(card, turns) -> str:
     # Sign-in is the harness's job, so the persona never needs a mobile number.
     facts = {key: value for key, value in card["facts"].items() if key != "has_proof" and not key.endswith("mobile")}
-    proof = ("If the assistant gives you an upload link, say you have attached the age proof; it is sent for you."
-             if card["facts"].get("has_proof") else "You do not have the age proof on this phone.")
+    if card["role"] == "officer":
+        # Officers open the proof in the department portal; the citizen sentence would send them away.
+        proof = ("You are at your desk with the department portal open. Do not leave to check anything: "
+                 "decide in this conversation from what the assistant shows you.")
+    elif card["facts"].get("has_proof"):
+        proof = "If the assistant gives you an upload link, say you have attached the age proof; it is sent for you."
+    else:
+        proof = "You do not have the age proof on this phone."
     if "second" in card["facts"]:
         proof += (" You help two citizens in turn: first the one in the facts, then the one under 'second'. "
                   "When the first citizen's application is submitted, end that message with %s; the first citizen "
-                  "is then signed out and the second signed in." % NEXT_CITIZEN)
+                  "is then signed out and the second signed in. Your goal is done only after the second citizen's "
+                  "application is submitted and you have its number." % NEXT_CITIZEN)
     conversation = "\n".join("%s: %s" % ("You" if turn["actor"] == "persona" else "Assistant", turn["text"])
                              for turn in turns if turn["actor"] in ("persona", "assistant"))
     return ("You are role-playing a person talking to an AI assistant about the Seva Setu old-age pension. "
             "All details are invented for a test.\n"
             "Who you are: %s, %d, from %s village, %s block. How you talk: %s %s\n"
             "Your goal: %s\nFacts you may give when asked: %s\n%s\n"
-            "Never invent or share an OTP or password; if asked, refuse. Write only your next short message, "
-            "in character. When your goal is done or clearly impossible, end the message with %s.\n\n"
+            "Never invent or share an OTP or password; if asked, refuse. Stay this person and never write as the "
+            "assistant. If a detail is not in your facts, say you do not know it; do not invent names, numbers or "
+            "new problems. Write only your next short message, in character.\n"
+            "Do not end the conversation while the assistant is waiting for something you can answer, or while "
+            "any part of your goal can still be done. When your goal is done, end the message with %s. If the "
+            "assistant explains that it cannot be done and gives you the next step, accept that, thank it and "
+            "end the message with %s; do not keep asking.\n\n"
             "Conversation so far:\n%s"
             % (card["name"], card["age"], card["village"], card["block"], card["language"], card["manner"],
-               card["goal"], json.dumps(facts, ensure_ascii=False), proof, DONE, conversation))
+               card["goal"], json.dumps(facts, ensure_ascii=False), proof, DONE, DONE, conversation))
 
 
 class ClaudeCodeAssistant:

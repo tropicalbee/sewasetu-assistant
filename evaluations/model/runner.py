@@ -135,6 +135,9 @@ class Harness:
                 answer = self.persona(card, turns)
                 self.cost_usd += answer.cost_usd
                 if answer.finished:
+                    # Its last words say why the run ended.
+                    if answer.text:
+                        turns.append({"actor": "persona", "text": answer.text})
                     break
                 message, sent = answer.text, sent + 1
                 if NEXT_CITIZEN in message and "second_mobile" in facts and signed_in.subject == first_subject:

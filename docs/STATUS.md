@@ -85,8 +85,19 @@ Product and usability findings from the conversations, not changed:
 - O1's assistant told the officer the proof must be opened in the department portal. That is by design, but it is one more sign-in.
 - The harness drops the persona's last message when it holds `[DONE]`, so reports cannot show why a run ended.
 
-Not run: three runs per persona (T17), any fix, or a re-run. `scheme_deadline`
-is 31 Oct 2026 23:59 and stays enforced, so submitting personas cannot pass after it.
+Fixes after this run (30 Oct, uncommitted when written), each with a test seen
+failing first; pass checks unchanged and pinned by a test:
+
+- `persona_prompt` no longer tells officers they lack the proof; they decide in the conversation.
+- The harness keeps the persona's final message, so a report shows why a run ended.
+- The persona prompt forbids stopping while the assistant waits or the goal is still possible, requires P3 to finish the second citizen, tells a persona to accept an explained refusal and stop, and forbids inventing details or writing as the assistant.
+- P10's card accepts withdrawing first once the assistant explains it.
+
+Full suite 620 passed, 1 skipped (129.99 s); compile exit 0. These tests prove the
+prompts and the harness, not that the model obeys: only a re-run can show that.
+
+Not run: three runs per persona (T17) or any re-run. `scheme_deadline` is
+31 Oct 2026 23:59 and stays enforced, so submitting personas cannot pass after it.
 
 ## T14 results (30 October 2026, uncommitted)
 
