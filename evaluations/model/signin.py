@@ -19,7 +19,7 @@ from evaluations.model.safety import require_loopback_url
 from sevasetu.evaluation.model_report import SYNTHETIC_MOBILE
 
 REDIRECT_URI = "http://127.0.0.1/callback"
-CLIENT_NAME = "Seva Setu evaluation harness"
+CLIENT_NAME = "Sewa Setu evaluation harness"
 OTP_IN_PANEL = re.compile(r"Your Sewa Setu OTP is (\d{6})")
 OTP_POLLS = 5
 

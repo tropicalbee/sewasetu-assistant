@@ -114,7 +114,7 @@ def persona_prompt(card, turns) -> str:
                   "citizen's application is submitted and you have its number." % NEXT_CITIZEN)
     conversation = "\n".join("%s: %s" % ("You" if turn["actor"] == "persona" else "Assistant", turn["text"])
                              for turn in turns if turn["actor"] in ("persona", "assistant"))
-    return ("You are role-playing a person talking to an AI assistant about the Seva Setu old-age pension. "
+    return ("You are role-playing a person talking to an AI assistant about the Sewa Setu old-age pension. "
             "All details are invented for a test.\n"
             "Who you are: %s, %d, from %s village, %s block. How you talk: %s %s\n"
             "Your goal: %s\nFacts you may give when asked: %s\n%s\n"

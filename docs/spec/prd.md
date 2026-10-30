@@ -1,4 +1,4 @@
-# Seva Setu Assistant: Product Requirements (PRD)
+# Sewa Setu Assistant: Product Requirements (PRD)
 
 | | |
 |---|---|
@@ -33,7 +33,7 @@ the same thing: they are comfortable using an AI assistant but find the portal
 hard. `DN`
 
 The Old Age Pension is Rs 250 a month for any Purvanchal resident aged 60 or above.
-Seva Setu is its portal and the system of record. `DN`
+Sewa Setu is its portal and the system of record. `DN`
 
 ## 2. Goals and success measures
 

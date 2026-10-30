@@ -1,55 +1,99 @@
-# Seva Setu
+<p align="center"><img src="docs/diagrams/banner.svg" alt="Sewa Setu, Old Age Pension Portal"></p>
 
-Seva Setu (written "Sewa Setu" in the portal) is the old-age pension portal of a
-fictional state: Rs 250 a month for residents aged 60 or above. This project lets
-any MCP-capable AI assistant help a citizen apply and follow up, and help a block
-officer review and decide.
+# Sewa Setu — Old Age Pension Portal
 
-The supplied Flask portal and PostgreSQL database stay the system of record. The
-assistant is one more way in. It follows the same rules, and whatever it does
-appears in the portal.
+Department of Social Welfare, Government of Purvanchal.
 
-**Status:** runs and is tested locally on Docker Compose. **It is not deployed yet,
-so there are no public links.**
+Any AI assistant can help a citizen apply for the pension and follow it up, and help a
+block officer review and decide. The portal stays the system of record.
 
-## The two MCP endpoints
+> **Status:** runs and is tested locally. **Not deployed yet, so there are no public links.**
 
-Both use Streamable HTTP and share one listener with the portal. There is no
-trailing slash.
+## At a glance
 
-| Endpoint | For | Sign-in | Tools |
-|---|---|---|---|
-| `/mcp/citizen` | A citizen, or a family member or CSC operator helping them | Browser, with an OTP to the citizen's mobile | `citizen_scheme_info`, `citizen_check_eligibility`, `citizen_prepare_document_upload`, `citizen_preview_application`, `citizen_submit_application`, `citizen_list_applications`, `citizen_application_status`, `citizen_withdraw_application` |
-| `/mcp/officer` | A block officer | Browser, with an officer username and password | `officer_list_applications`, `officer_get_application`, `officer_decide_application` |
+- Two MCP servers over Streamable HTTP: `/mcp/citizen` and `/mcp/officer`
+- One set of rules and one database for the web form and the assistant
+- Assistant actions limited to Sonari and Rajapara; the portal serves every block
+- OTPs, passwords and proof files never reach the model
+- Every officer decision has a reason, recorded against a named officer
+- 13 invented people played through a real client: 37 of 39 runs passed
 
-Sign-in is the portal's own OAuth (authorization code with PKCE). Each endpoint has
-its own audience, scope and role, so a citizen token is refused on `/mcp/officer`
-and a citizen's assistant never sees officer tools.
+## How it works
 
-- **Subset of blocks:** the assistant can apply and decide only in Sonari and
-  Rajapara (`MCP_ENABLED_BLOCKS`). The portal serves every block.
-- **Private by design:** the assistant never handles OTPs, passwords or proof
-  files. The citizen uploads age proof through a short-lived link.
-- **Officers stay in charge:** decisions need explicit confirmation and a reason,
-  recorded against the officer's name.
+![One process, one set of rules, one database](docs/diagrams/system.svg)
 
-## Rules
+- Both MCP servers and the Flask portal run in one Python process
+- All of them use the same shared rules in `portal.py` and `pension.py`
+- PostgreSQL holds every record, so an application made in one place shows in the other
+- A daily job approves anything still pending after 15 days
+- Only Caddy is public; the app, database and SMS gateway stay private
 
-Both channels share one validator and one database.
+## How a citizen applies
 
-- Age 60 or above, with age proof attached.
-- One live application per mobile, and one per person (bank account plus date of
-  birth).
-- An application still pending after 15 days is approved automatically. Officers
-  cannot decide it after that.
-- **Applications close on 31 October 2026 at 23:59 IST.** After that, the portal and
-  the assistant both refuse new applications. Status checks and officer decisions on
-  existing applications keep working.
+![The OTP and the age proof go around the model](docs/diagrams/citizen-path.svg)
 
-## Run it locally
+- The person signs in with an OTP in the browser
+- The assistant gets a token for that mobile only
+- The person uploads age proof through a one-time link
+- The assistant previews the details and reads back the declaration
+- It submits only after a clear yes, then gives the application number
 
-You need Docker with Compose. Create `infrastructure/.env` with your own private
-values:
+## Citizen and officer assistants
+
+![One server against two](docs/diagrams/two-servers.svg)
+
+| | `/mcp/citizen` | `/mcp/officer` |
+|---|---|---|
+| For | A citizen, or a family member or CSC operator helping them | A block officer |
+| Sign-in | Browser, OTP to the citizen's mobile | Browser, officer username and password |
+| Tools | 8: scheme info, eligibility, upload link, preview, submit, list, status, withdraw | 3: list the queue, review a case, record a decision |
+| Sees | Only that citizen's applications | Only granted blocks, with bank and mobile masked |
+
+- Each server has its own token audience, scope and role
+- A citizen's assistant cannot see officer tools
+- A citizen token gets `401` at the officer server
+
+## Application rules
+
+![Who can move an application](docs/diagrams/states.svg)
+
+- Age 60 or above, with age proof attached
+- One live application per mobile, and one per person (bank account and date of birth)
+- Pending after 15 days means approved by law, and officers can no longer decide it
+- **Applications close on 31 October 2026 at 23:59 IST** on the portal and the assistant
+- Status checks and decisions on existing applications keep working after that
+
+## Evaluations
+
+![How the evaluations work](docs/diagrams/eval-loop.svg)
+
+- Each person has a name, age, village, way of talking, goal and required end state
+- Claude Code on `claude-haiku-5-5` is the assistant; a second model call plays the person
+- Fixed checks then read database rows, audit entries and the SMS
+- Each person runs three times on a separate synthetic database
+- A scripted suite of 10 scenarios also runs through the real MCP SDK
+
+![Model suite pass rate](docs/diagrams/results.svg)
+
+- **The portal did not change between these suites.** The rise came from fixing the test
+  people and the harness
+- The final run made 144 tool calls with no tool errors
+- Both final failures came from the simulated person; no check found a wrong database state
+- These numbers cover one model and one set of invented people
+- Results and conversations are at `/eval-dashboard`
+
+## What broke and how it was fixed
+
+- A requirements check found the assistant promised an SMS that was never sent. It now sends one
+- A model suite lost a simulated officer's final "yes". The harness now delivers it
+- PostgreSQL gates failed on test data that shared one bank account. Each gate now has its own
+- A review found a bank account in Devanagari digits passed the one-person rule. Both channels now refuse it
+
+The full list is in [docs/WHAT-BROKE.md](docs/WHAT-BROKE.md).
+
+## Quick start
+
+You need Docker with Compose. Create `infrastructure/.env` with private values:
 
 ```text
 DB_PASSWORD=<random>
@@ -79,79 +123,25 @@ docker compose -p sewasetu-local --env-file infrastructure/.env -f infrastructur
 | Officer sign-in | <http://localhost:8000/admin> |
 | Evaluation dashboard | <http://localhost:8000/eval-dashboard> |
 
-`SMS_SIMULATED=true` is for test deployments only. No real SMS is sent: each browser
-sees its own OTP on a Simulated SMS panel on the OTP page. The panel is not shown
-for numbers that already hold a seeded application.
+- `SMS_SIMULATED=true` is for test sites only: no real SMS is sent
+- Each browser sees its own OTP on a panel on the OTP page
+- The panel is hidden for numbers that already hold a seeded application
 
 ## Connect an assistant
 
-This is the setup used with Claude Code. Save it as `mcp.json`, then start Claude
-Code with `claude --model haiku --mcp-config mcp.json --strict-mcp-config`.
+Save this as `mcp.json`, then run `claude --model haiku --mcp-config mcp.json --strict-mcp-config`.
 
 ```json
 {
   "mcpServers": {
-    "sevasetu-citizen": {"type": "http", "url": "http://localhost:8000/mcp/citizen", "oauth": {"callbackPort": 43101}},
-    "sevasetu-officer": {"type": "http", "url": "http://localhost:8000/mcp/officer", "oauth": {"callbackPort": 43102}}
+    "sewasetu-citizen": {"type": "http", "url": "http://localhost:8000/mcp/citizen", "oauth": {"callbackPort": 43101}},
+    "sewasetu-officer": {"type": "http", "url": "http://localhost:8000/mcp/officer", "oauth": {"callbackPort": 43102}}
   }
 }
 ```
 
-`callbackPort` was needed because the client's default port could not be bound on
-the test PC. It is a client setting, not a portal one.
-
-## How evals work
-
-Each evaluation is a person we invented, played against the assistant through a real
-client, and then checked in the database.
-
-- **Model suite (`evaluations/model/`):** Claude Code on `claude-haiku-5-5` is the
-  assistant. A second model call plays the person. There are 13 people: 10 citizens
-  (P1 to P10) and 3 officers (O1 to O3). Each has a name, age, village, way of
-  talking, goal and required end state. Sign-in is the real portal sign-in. Checks
-  are fixed in advance: database rows, audit rows, the SMS, the order of tool calls,
-  the number the person was told, and that nobody was asked for an OTP or password.
-- **Scripted suite (`python -m evaluations`):** 10 fixed scenarios through the real
-  MCP SDK, on a synthetic SQLite fixture, with no model.
-
-All data is synthetic, on a separate evaluation database. Reports are in
-`evaluations/reports/` and are shown at `/eval-dashboard`. The model harness refuses
-any target that is not a loopback address, and any database that is not a marked
-evaluation database. See [evaluations/README.md](evaluations/README.md).
-
-### Real results
-
-Model suite, 30 October 2026, `claude-haiku-5-5`:
-
-| Run | All people | Citizens (target 80%) | Officers |
-|---|---|---|---|
-| First: 1 run each, commit `f5276bc` | 9 of 13 (69%) | 7 of 10 (70%) | 2 of 3 |
-| Second: 3 runs each, commit `7bbc9e4` | 35 of 39 (90%) | 28 of 30 (93%) | 7 of 9 |
-| Final: 3 runs each, commit `f347179` | **37 of 39 (95%)** | **28 of 30 (93%)** | **9 of 9** |
-
-The final run made 144 tool calls with no tool errors.
-
-**The portal and its tools did not change between these runs.** The gain came from
-correcting the simulated people and the harness. Both final failures came from the
-simulated person: in P3 run 3 it stopped partway through the second citizen, and in
-P9 run 2 it kept waiting until the message limit. No check found a wrong database
-state. These numbers cover one model and one set of invented people, so they are
-not a promise for other people or models.
-
-The dashboard lists 7 findings. Two are product gaps left open: the assistant has no
-helpline or block office contact to give, because none exists in the portal, and a
-wrong bank account cannot be edited, only withdrawn and applied for again.
-
-Other checks that ran:
-
-| Check | Result |
-|---|---|
-| Director's scenario: Claude Code on Haiku, both endpoints, local stack | Citizen applied, officer approved. Database, audit, SMS and both portal pages agreed |
-| PostgreSQL 15: fresh and upgrade schemas | Both load; migrations 001 to 006 apply; schemas identical |
-| PostgreSQL concurrency tests | 7 passed |
-| Local stack with `SMS_SIMULATED=true` | All services healthy; `smoke.py` 7 checks, 0 failed |
-| Speed on 100,001 rows, one PC, 20 requests each, 5 of the 11 tools | Median 28 to 128 ms, slowest 448 ms. The target is under 1 s at p95 on the VM, which is not measured yet. Not a load test |
-| Tool calls for a plain application (P1, 3 runs) | 5 each. The target is at most 6 |
+- The endpoints have no trailing slash
+- `callbackPort` is a client setting; the default port could not be bound on the test PC
 
 ## Tests
 
@@ -159,37 +149,67 @@ Other checks that ran:
 python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[test]"
 .venv/Scripts/python -m pytest -q --tb=short
-.venv/Scripts/python -m evaluations
 ```
 
-The default suite uses synthetic SQLite fixtures and the real MCP SDK.
-Latest full run: 723 passed, 1 skipped. The skip is a symlink test this Windows
-account cannot run. PostgreSQL tests need a new empty `sewasetu_eval_*` database:
-see `tests/integration/postgres.py`.
+- Latest full run: 723 passed, 1 skipped
+- The skip is a symlink test this Windows account cannot run
+- The default suite uses SQLite fixtures and the real MCP SDK
+- PostgreSQL gates need a new empty `sewasetu_eval_*` database: see `tests/integration/postgres.py`
+
+## Project layout
+
+```text
+problem-statement/       The original handout, unchanged
+src/sevasetu/            The application package
+  auth/                  OAuth, OTP, officers, limits
+  database/              Connections and application records
+  domain/                Pension rules and policy.ini
+  evaluation/            Personas and report validation for the dashboard
+  jobs/                  Deemed approval and housekeeping
+  mcp/                   Citizen and officer MCP tools
+  web/                   Flask routes, templates, CSS
+services/sms_gateway/    Simulated SMS gateway
+database/                Schema, migrations, seed
+infrastructure/          Docker, Compose, Caddy, backup, smoke checks
+evaluations/             Scripted and model harnesses, published reports
+tests/                   Test suite
+docs/                    Design, architecture, deployment, status, specs
+tasks/                   Plan and task list
+requirements/            Pinned versions
+```
+
+### Where the handout files went
+
+Nothing was lost. The code moved into a standard Python `src/` package.
+
+| Handout | Now |
+|---|---|
+| `app/app.py` | Split across `src/sevasetu/web/`, `portal.py`, `domain/` and `database/` |
+| `app/oauth.py` | `src/sevasetu/auth/oauth.py` |
+| `app/templates/` | `src/sevasetu/web/templates/` |
+| `app/config/app.ini` | `src/sevasetu/domain/policy.ini` |
+| `app/scripts/deemed_approval.py` | `src/sevasetu/jobs/deemed_approval.py` |
+| `app/schema.sql` | `database/schema.sql` |
+| `seed/seed.sql` | `database/seed/seed.sql` (unchanged) |
+| `smsgw/app.py` | `services/sms_gateway/app.py` (unchanged) |
+| `app/Dockerfile`, `smsgw/Dockerfile` | `infrastructure/docker/` |
+| `docker-compose.yml` | `infrastructure/compose.yaml` |
+| `BRIEF.md`, `DIRECTOR-NOTE.mp3`, `README.md` | `problem-statement/` |
 
 ## Not verified yet
 
-- HTTPS, the VM, backups and the restore drill. The files and the
-  [runbook](docs/DEPLOYMENT.md) exist, but they have never been run.
-- Fixes made after the final model run at `f347179`. They have tests, but no model
-  run, image build or browser check yet. See [STATUS](docs/STATUS.md).
-- Assistant clients other than Claude Code.
-- Write speed and any load test.
-- `/eval-dashboard` at 320 px width in a browser.
+- HTTPS, the VM, backups and the restore drill. The [runbook](docs/DEPLOYMENT.md) has never been run
+- Fixes made after the final model run at `f347179`: they have tests, but no model run or image build
+- Assistant clients other than Claude Code
+- Write speed and any load test
+- `/eval-dashboard` at 320 px width in a browser
 
-## Layout
+## Documents
 
-```text
-src/sevasetu/       Portal, OAuth, MCP tools, rules, jobs, dashboard
-services/           Simulated SMS gateway
-database/           Schema, migrations, supplied seed
-infrastructure/     Compose files, Caddy, backup, smoke checks
-evaluations/        Scripted and model harnesses, published reports
-tests/              Test suite
-docs/               Architecture, decisions, deployment, status, specs
-```
-
-More detail: [design note](docs/DESIGN-NOTE.md), [why it is built this way](docs/DESIGN.md),
-[architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md),
-[verification status](docs/STATUS.md), [Director's note](docs/reference/director-note.md),
-[brief](docs/reference/assignment.md).
+- [Design note](docs/DESIGN-NOTE.md): the three decisions that mattered most
+- [Why it is built this way](docs/DESIGN.md): the options I turned down
+- [What broke](docs/WHAT-BROKE.md): problems found and how they were fixed
+- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md)
+- [Deployment runbook](docs/DEPLOYMENT.md)
+- [Verification status](docs/STATUS.md): every check that actually ran
+- [Original problem statement](problem-statement/NOTE.md)

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Model suite pass rate</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FAF7F0; --color-ink: #12263A; --color-muted: #3D566E; --color-accent: #A84B06;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', serif; --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+      letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Bar chart</p>
+    <h1>Model suite pass rate</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="results-title results-desc">
+        <title id="results-title">Model suite pass rate</title>
+        <desc id="results-desc">Pass rates rose from 69 to 90 to 95 percent across three suites while the portal stayed the same.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3D566E"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A84B06"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF7F0"/>
+        <line x1="120" y1="472" x2="1160" y2="472" stroke="#BFC5C9" stroke-width="1"/>
+        <text x="108" y="476" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="end">0%</text>
+        <line x1="120" y1="372" x2="1160" y2="372" stroke="#E4DFD4" stroke-width="1"/>
+        <text x="108" y="376" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="end">25%</text>
+        <line x1="120" y1="272" x2="1160" y2="272" stroke="#E4DFD4" stroke-width="1"/>
+        <text x="108" y="276" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="end">50%</text>
+        <line x1="120" y1="172" x2="1160" y2="172" stroke="#E4DFD4" stroke-width="1"/>
+        <text x="108" y="176" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="end">75%</text>
+        <line x1="120" y1="72" x2="1160" y2="72" stroke="#E4DFD4" stroke-width="1"/>
+        <text x="108" y="76" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="end">100%</text>
+        <rect x="200" y="196" width="200" height="276" fill="#E7EAED" stroke="#3D566E" stroke-width="1"/>
+        <text x="300" y="184" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">69%</text>
+        <text x="300" y="500" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">First suite</text>
+        <text x="300" y="520" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">9 of 13 runs</text>
+        <rect x="540" y="112" width="200" height="360" fill="#E7EAED" stroke="#3D566E" stroke-width="1"/>
+        <text x="640" y="100" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">90%</text>
+        <text x="640" y="500" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Second suite</text>
+        <text x="640" y="520" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">35 of 39 runs</text>
+        <rect x="880" y="92" width="200" height="380" fill="#FBEEDF" stroke="#A84B06" stroke-width="1"/>
+        <text x="980" y="80" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#A84B06" text-anchor="middle" font-weight="600">95%</text>
+        <text x="980" y="500" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Final suite</text>
+        <text x="980" y="520" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">37 of 39 runs</text>
+        <line x1="40" y1="556" x2="1240" y2="556" stroke="#4A6076" stroke-width="0.6" stroke-opacity="0.4"/>
+        <text x="40" y="588" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E" text-anchor="start">Same portal and tools in all three suites. Only the persona prompts and the harness changed. Citizens alone: 70%, 93%, 93% against an 80% target.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

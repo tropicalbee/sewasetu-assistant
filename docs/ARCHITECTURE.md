@@ -2,7 +2,7 @@
 
 ## Boundaries
 
-Seva Setu is one Python application with two transport adapters. Flask owns
+Sewa Setu is one Python application with two transport adapters. Flask owns
 browser flows; the MCP SDK owns citizen and officer tool transports. Both use
 shared pension policy and application persistence. PostgreSQL owns authoritative
 records. Source distribution uses a `src/` layout so runtime imports have the

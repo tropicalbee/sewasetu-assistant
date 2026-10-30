@@ -1,4 +1,4 @@
-# Seva Setu Assistant: Application Flows
+# Sewa Setu Assistant: Application Flows
 
 | | |
 |---|---|

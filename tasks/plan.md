@@ -1,4 +1,4 @@
-# Implementation Plan: Seva Setu Assistant release
+# Implementation Plan: Sewa Setu Assistant release
 
 | | |
 |---|---|

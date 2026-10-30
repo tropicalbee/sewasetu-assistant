@@ -1,4 +1,4 @@
-# Seva Setu Assistant: Data Schema
+# Sewa Setu Assistant: Data Schema
 
 | | |
 |---|---|

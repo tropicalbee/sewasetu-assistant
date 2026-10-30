@@ -1,4 +1,4 @@
-# Seva Setu Assistant: Technical Requirements (TRD)
+# Sewa Setu Assistant: Technical Requirements (TRD)
 
 | | |
 |---|---|

@@ -1,4 +1,4 @@
-# Seva Setu Assistant: UI Specification
+# Sewa Setu Assistant: UI Specification
 
 | | |
 |---|---|

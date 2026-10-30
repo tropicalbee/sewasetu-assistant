@@ -11,6 +11,7 @@ security-review-*
 security-transition-*
 database/seed
 docs/reference
+problem-statement
 evaluations
 build
 dist

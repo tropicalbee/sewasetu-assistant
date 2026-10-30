@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>When each kind of test first ran</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FAF7F0; --color-ink: #12263A; --color-muted: #3D566E; --color-accent: #A84B06;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', serif; --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+      letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Timeline</p>
+    <h1>When each kind of test first ran</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="timeline-title timeline-desc">
+        <title id="timeline-title">When each kind of test first ran</title>
+        <desc id="timeline-desc">From 13 to 31 October 2026, the path assessors will use first ran on 30 October, one day before the deadline.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3D566E"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A84B06"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF7F0"/>
+        <line x1="80" y1="248" x2="1240" y2="248" stroke="#3D566E" stroke-width="1"/>
+        <line x1="100" y1="243" x2="100" y2="253" stroke="#3D566E" stroke-width="1"/>
+        <line x1="400" y1="243" x2="400" y2="253" stroke="#3D566E" stroke-width="1"/>
+        <line x1="700" y1="243" x2="700" y2="253" stroke="#3D566E" stroke-width="1"/>
+        <line x1="1000" y1="243" x2="1000" y2="253" stroke="#3D566E" stroke-width="1"/>
+        <line x1="100" y1="248" x2="100" y2="176" stroke="#4A6076" stroke-width="1"/>
+        <circle cx="100" cy="248" r="4" fill="#12263A"/>
+        <text x="100" y="150" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="start" font-weight="600">First tests</text>
+        <text x="100" y="168" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="start">190 pass on SQLite</text>
+        <line x1="700" y1="248" x2="700" y2="320" stroke="#4A6076" stroke-width="1"/>
+        <circle cx="700" cy="248" r="4" fill="#12263A"/>
+        <text x="700" y="342" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Fresh reviews</text>
+        <text x="700" y="360" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">8 findings fixed</text>
+        <line x1="940" y1="248" x2="940" y2="176" stroke="#4A6076" stroke-width="1"/>
+        <circle cx="940" cy="248" r="4" fill="#12263A"/>
+        <text x="940" y="150" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Tester path built</text>
+        <text x="940" y="168" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">OTP panel, upload link</text>
+        <line x1="1120" y1="248" x2="1120" y2="320" stroke="#4A6076" stroke-width="1"/>
+        <circle cx="1120" cy="248" r="6" fill="#A84B06"/>
+        <text x="1120" y="342" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#A84B06" text-anchor="end" font-weight="600">First real client</text>
+        <text x="1120" y="360" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="end">PostgreSQL, stack, model suites</text>
+        <line x1="1180" y1="248" x2="1180" y2="176" stroke="#4A6076" stroke-width="1"/>
+        <circle cx="1180" cy="248" r="4" fill="#12263A"/>
+        <text x="1240" y="150" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="end" font-weight="600">Deadline</text>
+        <text x="1240" y="168" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="end">form and scheme close</text>
+        <text x="100" y="272" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="middle">13 OCT</text>
+        <text x="400" y="272" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="middle">18 OCT</text>
+        <text x="656" y="272" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="middle">23 OCT</text>
+        <text x="1000" y="234" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#3D566E" text-anchor="middle">28 OCT</text>
+        <line x1="40" y1="440" x2="1240" y2="440" stroke="#4A6076" stroke-width="0.6" stroke-opacity="0.4"/>
+        <text x="40" y="472" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E" text-anchor="start">The path assessors will use first ran on 30 October 2026, the day before the deadline.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
