@@ -1,10 +1,11 @@
 <p align="center">
-  <img src="docs/diagrams/banner.svg" alt="Sewa Setu, Old Age Pension Portal">
+  <img src="docs/diagrams/banner.svg" alt="Sewa Setu: a bridge from the citizen, through an AI assistant, to the pension portal">
 </p>
 
 <p align="center">
   <b>Any AI assistant can help a citizen apply for the pension and a block officer decide it.</b><br>
-  The portal stays the system of record.
+  The portal stays the system of record.<br>
+  <sub>Take-home submission, Build for Bharat Fellowship 2027, AI track</sub>
 </p>
 
 <p align="center">
@@ -20,14 +21,22 @@
   <a href="#quick-start">Quick start</a> &middot;
   <a href="#connect-an-assistant">Connect an assistant</a> &middot;
   <a href="#evaluations">Evaluations</a> &middot;
-  <a href="#documentation">Documentation</a>
+  <a href="#documentation">Documentation</a> &middot;
+  <a href="#about-this-submission">About this submission</a>
 </p>
 
 ---
 
+## Why this exists
+
+> A woman of 70 came to the Sonari block counter with her grandson. On the bus, he had asked an
+> AI assistant to apply for her pension. It could not. It had no way to talk to the portal.
+>
+> <sub>Retold from the [Director's note](docs/reference/director-note.md)</sub>
+
 Sewa Setu is the old age pension portal of the Department of Social Welfare, Government of
-Purvanchal. This project adds two MCP servers to it, so people can use the portal through an
-assistant as well as through the web form.
+Purvanchal. *Setu* means bridge. This project adds two MCP servers to it, so a grandson, a
+daughter or a CSC operator can use it through an assistant, under the same rules as the web form.
 
 > [!IMPORTANT]
 > Runs and is tested locally. **Not deployed yet, so there are no public links.**
@@ -242,7 +251,7 @@ The [architecture guide](docs/ARCHITECTURE.md) covers each module and
 Not verified yet:
 
 - HTTPS, the VM, backups and the restore drill. The [runbook](docs/DEPLOYMENT.md) has never been run
-- Fixes made after the final model run at `f347179`: they have tests and a local image build, but no model run
+- Fixes made after the final model run at `f347179`: they have tests, a local image build and one citizen model run, but no model has recorded an officer decision since
 - Assistant clients other than Claude Code
 - Write speed and any load test
 - `/eval-dashboard` at 320 px width in a browser
@@ -262,6 +271,25 @@ Every check that actually ran is listed in [docs/STATUS.md](docs/STATUS.md).
 | [Verification status](docs/STATUS.md) | Every check that actually ran |
 | [Problem statement](problem-statement/NOTE.md) | The original handout |
 
+## About this submission
+
+| | |
+|---|---|
+| **Programme** | Build for Bharat Fellowship 2027, AI track |
+| **Assignment** | Take-home: Seva Setu, agent-ready |
+| **Built by** | [@tropicalbee](https://github.com/tropicalbee) |
+| **Start here** | [Design note](docs/DESIGN-NOTE.md), then [What broke](docs/WHAT-BROKE.md) |
+| **Live links** | To be added here after deployment |
+
+The fictional state, the portal and all 100,000 seeded applications came with the handout. The
+people in the evaluations are invented.
+
 ## License
 
 This repository has no license file, so all rights are reserved.
+
+---
+
+<p align="center">
+  <sub>Built for the woman at the Sonari counter, and everyone who helps her.</sub>
+</p>

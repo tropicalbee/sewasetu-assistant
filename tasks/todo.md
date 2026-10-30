@@ -458,7 +458,7 @@ run. Rebuild the local stack with the constraints file, run `smoke.py` and
 - [x] `docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml config --quiet` exits 0 (31 Oct 2026)
 
 **Verification:**
-- [x] **Human-run**; outputs recorded in STATUS.md (31 Oct 2026)
+- [x] **Human-run**; outputs recorded in STATUS.md (31 Oct 2026). P1 and O1 run once: P1 passed; O1 failed when the simulated officer ended the run before confirming (see STATUS)
 
 **Dependencies:** None; before T21
 **Files:** `docs/STATUS.md`

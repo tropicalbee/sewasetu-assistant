@@ -16,6 +16,7 @@ still outstanding (see below).
 | Check | Result |
 |---|---|
 | Local rebuild with `requirements/constraints-linux.txt` (31 Oct 2026, T21a, owner-run) | Image built; all services up, db and app healthy; `smoke.py` 7 checks, 0 failed; see T21a below |
+| `python -m evaluations.model --model claude-haiku-5-5 --persona P1 --persona O1 --runs 1` on a new synthetic stack, commit `2b371f2` (31 Oct 2026, T21a, owner-approved) | 1 of 2 passed; P1 9 of 9 checks; O1 failed, the simulated officer ended the run before confirming; USD 0.0296; see T21a below |
 | `docker compose config --quiet` on `compose.yaml` + `compose.https.yaml`, Compose v5.6.0 (31 Oct 2026, T21a) | Exit 0, with placeholder site values |
 | `caddy validate` on `infrastructure/Caddyfile`, image `caddy:2` (31 Oct 2026, T21a) | Valid configuration |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, after the release review) | 723 passed, 1 skipped in 222.51s; one Starlette WSGI deprecation warning. Compile exit 0. `python -m evaluations` not run separately: it runs `tests/test_evals.py`, which is in this suite |
@@ -67,9 +68,30 @@ Owner-run on the development PC, new Compose project `sewasetu-t21a`, new volume
 | `pip freeze` in the app container | All 44 pins matched. `packaging` 26.3 and `pydantic_core` 2.50.1 are installed but not pinned |
 | `docker compose config --quiet`, both HTTPS files | Exit 0. Confirms `ports: !reset []` on Compose v5.6.0 |
 | `caddy validate`, `caddy:2`, digest `sha256:36c24ad91a7f...` | Valid configuration. The runbook now pins this tag rather than 2.8.4, which was not validated |
+| Seed and scheduler | 100,000 applications: APPROVED 82,900, DEEMED_APPROVED 9,700, REJECTED 7,000, WITHDRAWN 400, PENDING 0; `deemed_approval_completed count=700`; housekeeping counts all 0 |
+
+The model run used a new project `sewasetu-eval-t21a` with new volumes, an empty
+synthetic database and `smoke.py` 7 checks, 0 failed. Client: Claude Code 2.1.314.
+The T21a stack was stopped first, not removed. The report is kept at
+`local-data/t21a/model-p1-o1.json`, so the published 37 of 39 report is unchanged.
+
+| Persona | Result |
+|---|---|
+| P1 | Passed, 9 of 9 checks. PENDING application with proof, one SUBMIT audit row, SMS sent, preview before submit, 5 tool calls, no tool error |
+| O1 | Failed, 4 of 4 checks: the case stayed undecided. Listed the queue, opened the case, read back the decision and asked for "confirm"; the run ended there with no failure code |
+
+Why O1 failed:
+
+- The report has no officer reply to "confirm". The harness ends a run that way only when the simulated officer sends `[DONE]`, either with its previous message or on its own
+- The report removes `[DONE]`, so it cannot show which of the two happened
+- The assistant was right to record nothing without a confirmation. No check found a wrong database state, and there was no tool error
+- Same class as the O1 and O2 failures in the second T17 run: the simulated person, not the portal or the assistant
+- This is one run, so it does not show that O1 has become less reliable
+- As owner-approved, there was one run each and no re-run
 
 Not covered:
 
+- `officer_decide_application` through a model since the release fixes. The test suite and the Director's scenario on the public URL (T21) cover it
 - The image runs Python 3.11; the test suite ran on Python 3.13 on Windows
 - `smoke.py` checks availability only, so it does not exercise the release fixes
 - Caddy has not served a real certificate, and no container has run on a VM
@@ -102,8 +124,9 @@ fourth review, one of them a kiosk session my first fix had left open):
 - Web: friendly message for an oversized upload; decision reason on the status page; block names in any case on the assistant.
 - Deployment files: tested versions pinned, log rotation, Caddy limits, runbook gaps (branch, deploy key, static IP, uptime check, live restore).
 
-These change code after the final model run at `f347179`. No model run or browser
-check has covered them. The image build and config checks ran on 31 Oct (T21a below).
+These change code after the final model run at `f347179`. No browser check has
+covered them. The image build, config checks and one P1 and one O1 model run ran on
+31 Oct (T21a below); no model has recorded an officer decision since these fixes.
 
 Known and left open:
 
