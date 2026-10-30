@@ -2,9 +2,10 @@
 
     python -m evaluations.model --model <id> --persona P1 --runs 1 --approve-model-spend
 
-Needs SEWASETU_EVAL_DATABASE_URL (a sewasetu_eval_* PostgreSQL database behind the
-local stack, read only here) and, for officer personas, SEWASETU_EVAL_OFFICER_USERNAME
-and SEWASETU_EVAL_OFFICER_PASSWORD. The stack must run with SMS_SIMULATED=true.
+Run from the repository root with PYTHONPATH=src. Needs SEWASETU_EVAL_DATABASE_URL
+(a sewasetu_eval_* PostgreSQL database behind the local stack, read only here) and,
+for officer personas, SEWASETU_EVAL_OFFICER_USERNAME and SEWASETU_EVAL_OFFICER_PASSWORD.
+The stack must run with SMS_SIMULATED=true.
 Writes the validated report to the model report path and prints the run cost.
 """
 

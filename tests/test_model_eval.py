@@ -8,6 +8,9 @@ import copy
 import json
 import os
 import re
+import subprocess
+import sys
+from pathlib import Path
 
 import httpx
 import pytest
@@ -649,10 +652,23 @@ def test_stream_json_is_parsed_into_text_tool_calls_and_results():
 
 def test_persona_reply_parsing_detects_the_finish_marker():
     from evaluations.model.claude_code import parse_persona
-    assert parse_persona('{"result": "Theek hai, dhanyavaad. [DONE]"}') == ("Theek hai, dhanyavaad.", True)
-    assert parse_persona('{"result": "What is the next step?"}') == ("What is the next step?", False)
+    assert parse_persona('{"result": "Theek hai, dhanyavaad. [DONE]"}') == ("Theek hai, dhanyavaad.", True, 0.0)
+    assert parse_persona('{"result": "What is the next step?"}') == ("What is the next step?", False, 0.0)
     with pytest.raises(ValueError):
         parse_persona("not json")
+
+
+def test_persona_reply_parsing_keeps_the_call_cost():
+    from evaluations.model.claude_code import parse_persona
+    assert parse_persona('{"result": "Ji.", "total_cost_usd": 0.0042}') == ("Ji.", False, 0.0042)
+
+
+def test_harness_cost_counts_assistant_and_persona_calls(portal_db):
+    from evaluations.model.runner import AssistantReply, PersonaReply
+    run = harness(portal_db, assistant=lambda signed_in, message, session: AssistantReply("Hello.", cost_usd=0.25),
+                  persona=lambda persona, turns: PersonaReply("", True, 0.5))
+    run.run_persona(card("P1"), 1)
+    assert run.cost_usd == pytest.approx(0.75)
 
 
 # ---------------------------------------------------------------------------
@@ -674,6 +690,16 @@ def test_cli_refuses_unsafe_or_unknown_arguments(monkeypatch, argv):
     from evaluations.model import __main__ as cli
     monkeypatch.setattr(cli, "run", lambda args: pytest.fail("must not run"))
     assert cli.main(["--model", "claude-haiku-5-5", "--approve-model-spend"] + argv) == 2
+
+
+def test_documented_harness_command_starts_outside_pytest():
+    # pytest supplies src on the path; the owner's shell does not (first live run, T14).
+    root = Path(__file__).resolve().parent.parent
+    guide = (root / "docs" / "EVALUATION-STACK.md").read_text(encoding="utf-8")
+    assert guide.index('$env:PYTHONPATH = "src"') < guide.index("-m evaluations.model --model")
+    done = subprocess.run([sys.executable, "-m", "evaluations.model", "--model", "claude-haiku-5-5"], cwd=root,
+                          env={**os.environ, "PYTHONPATH": "src"}, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 2 and "approve-model-spend" in done.stderr
 
 
 # ---------------------------------------------------------------------------

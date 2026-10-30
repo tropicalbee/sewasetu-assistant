@@ -54,6 +54,7 @@ docker compose -p sewasetu-eval -f infrastructure/compose.yaml -f infrastructure
 ```powershell
 $env:SEWASETU_EVAL_DATABASE_URL = "postgresql://sewasetu:$env:DB_PASSWORD@127.0.0.1:55433/sewasetu_eval_local"
 $env:SEWASETU_EVAL_OFFICER_USERNAME = "eval.officer"; $env:SEWASETU_EVAL_OFFICER_PASSWORD = "<the password set above>"
+$env:PYTHONPATH = "src"
 .\.venv\Scripts\python.exe -m evaluations.model --model <id> --persona P1 --runs 1 --approve-model-spend
 ```
 

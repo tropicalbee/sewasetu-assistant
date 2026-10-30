@@ -86,12 +86,13 @@ def _tool_result(tool, item):
     return ToolResult(tool, ok, code, upload_url)
 
 
-def parse_persona(output: str) -> tuple[str, bool]:
-    result = json.loads(output).get("result")
+def parse_persona(output: str) -> tuple[str, bool, float]:
+    reply = json.loads(output)
+    result = reply.get("result")
     if not isinstance(result, str):
         raise ValueError("Persona reply has no text")
     finished = DONE in result
-    return result.replace(DONE, "").strip(), finished
+    return result.replace(DONE, "").strip(), finished, float(reply.get("total_cost_usd") or 0.0)
 
 
 def persona_prompt(card, turns) -> str:

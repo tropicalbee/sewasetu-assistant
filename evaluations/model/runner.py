@@ -55,6 +55,7 @@ class AssistantReply:
 class PersonaReply:
     text: str
     finished: bool
+    cost_usd: float = 0.0
 
 
 class RunTimeout(Exception):
@@ -132,6 +133,7 @@ class Harness:
                     break
                 self._check_time(start)
                 answer = self.persona(card, turns)
+                self.cost_usd += answer.cost_usd
                 if answer.finished:
                     break
                 message, sent = answer.text, sent + 1
