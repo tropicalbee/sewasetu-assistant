@@ -1,87 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 444" width="1040" height="444" role="img" aria-label="Both assistants and the web form enter one process and pass through one set of rules to one database." font-family="Arial, Helvetica, sans-serif">
-<title>Both assistants and the web form enter one process and pass through one set of rules to one database.</title>
-<rect width="1040" height="444" fill="#FBFAF6"/>
-<rect x="236" y="24" width="780" height="396" rx="6" fill="none" stroke="#7B8A92" stroke-width="1.5" stroke-dasharray="6 5"/>
-<text x="252" y="46" font-size="12.5" text-anchor="start" fill="#55646C">One Linux VM on Docker Compose. Only Caddy is published, on ports 80 and 443.</text>
-<rect x="24" y="90" width="170" height="64" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="109.0" y="118.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Citizen's assistant</text>
-<text x="109.0" y="136.0" font-size="13" text-anchor="middle" fill="#55646C">any MCP client</text>
-<polyline points="194,122 246,122" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
-<polygon points="246,122 237.9,125.9 237.9,118.1" fill="#7B8A92"/>
-<rect x="192.0" y="103.0" width="42.0" height="15" fill="#FBFAF6"/>
-<text x="213" y="114" font-size="11" text-anchor="middle" fill="#55646C">HTTPS</text>
-<rect x="24" y="200" width="170" height="64" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="109.0" y="228.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Officer's assistant</text>
-<text x="109.0" y="246.0" font-size="13" text-anchor="middle" fill="#55646C">any MCP client</text>
-<polyline points="194,232 246,232" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
-<polygon points="246,232 237.9,235.9 237.9,228.1" fill="#7B8A92"/>
-<rect x="192.0" y="213.0" width="42.0" height="15" fill="#FBFAF6"/>
-<text x="213" y="224" font-size="11" text-anchor="middle" fill="#55646C">HTTPS</text>
-<rect x="24" y="310" width="170" height="64" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="109.0" y="338.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Browser</text>
-<text x="109.0" y="356.0" font-size="13" text-anchor="middle" fill="#55646C">citizen, officer, kiosk</text>
-<polyline points="194,342 246,342" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
-<polygon points="246,342 237.9,345.9 237.9,338.1" fill="#7B8A92"/>
-<rect x="192.0" y="323.0" width="42.0" height="15" fill="#FBFAF6"/>
-<text x="213" y="334" font-size="11" text-anchor="middle" fill="#55646C">HTTPS</text>
-<rect x="246" y="90" width="96" height="284" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="294.0" y="219.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Caddy</text>
-<text x="294.0" y="237.0" font-size="13" text-anchor="middle" fill="#55646C">HTTPS</text>
-<text x="294.0" y="255.0" font-size="13" text-anchor="middle" fill="#55646C">7 MiB limit</text>
-<rect x="380" y="66" width="366" height="332" rx="6" fill="#F0EEE6" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="396" y="88" font-size="13" text-anchor="start" fill="#1F2A30" font-weight="700">app: one Uvicorn process</text>
-<rect x="396" y="104" width="164" height="74" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="478.0" y="128.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">/mcp/citizen</text>
-<text x="478.0" y="146.0" font-size="13" text-anchor="middle" fill="#55646C">8 tools</text>
-<text x="478.0" y="164.0" font-size="13" text-anchor="middle" fill="#55646C">citizen token only</text>
-<polyline points="342,141 396,141" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
-<polygon points="396,141 387.9,144.9 387.9,137.1" fill="#7B8A92"/>
-<polyline points="560,141 600,141" fill="none" stroke="#B8430F" stroke-width="2"/>
-<polygon points="600,141 591.9,144.9 591.9,137.1" fill="#B8430F"/>
-<rect x="396" y="190" width="164" height="74" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="478.0" y="214.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">/mcp/officer</text>
-<text x="478.0" y="232.0" font-size="13" text-anchor="middle" fill="#55646C">3 tools</text>
-<text x="478.0" y="250.0" font-size="13" text-anchor="middle" fill="#55646C">officer token only</text>
-<polyline points="342,227 396,227" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
-<polygon points="396,227 387.9,230.9 387.9,223.1" fill="#7B8A92"/>
-<polyline points="560,227 600,227" fill="none" stroke="#B8430F" stroke-width="2"/>
-<polygon points="600,227 591.9,230.9 591.9,223.1" fill="#B8430F"/>
-<rect x="396" y="276" width="164" height="74" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="478.0" y="300.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Portal and OAuth</text>
-<text x="478.0" y="318.0" font-size="13" text-anchor="middle" fill="#55646C">web forms, /admin,</text>
-<text x="478.0" y="336.0" font-size="13" text-anchor="middle" fill="#55646C">sign-in and consent</text>
-<polyline points="342,313 396,313" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
-<polygon points="396,313 387.9,316.9 387.9,309.1" fill="#7B8A92"/>
-<polyline points="560,313 600,313" fill="none" stroke="#B8430F" stroke-width="2"/>
-<polygon points="600,313 591.9,316.9 591.9,309.1" fill="#B8430F"/>
-<rect x="600" y="104" width="130" height="246" rx="6" fill="#FCEEE4" stroke="#B8430F" stroke-width="1.5"/>
-<text x="665.0" y="178.0" font-size="13" text-anchor="middle" fill="#B8430F" font-weight="700">Shared rules</text>
-<text x="665.0" y="196.0" font-size="13" text-anchor="middle" fill="#55646C">portal.py</text>
-<text x="665.0" y="214.0" font-size="13" text-anchor="middle" fill="#55646C">pension.py</text>
-<text x="665.0" y="232.0" font-size="13" text-anchor="middle" fill="#55646C"></text>
-<text x="665.0" y="250.0" font-size="13" text-anchor="middle" fill="#55646C">one validator</text>
-<text x="665.0" y="268.0" font-size="13" text-anchor="middle" fill="#55646C">one create</text>
-<text x="665.0" y="286.0" font-size="13" text-anchor="middle" fill="#55646C">function</text>
-<text x="396" y="378" font-size="12.5" text-anchor="start" fill="#B8430F" font-weight="700">One set of rules for all three doors.</text>
-<rect x="840" y="62" width="160" height="60" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="920.0" y="88.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Scheduler</text>
-<text x="920.0" y="106.0" font-size="13" text-anchor="middle" fill="#55646C">daily, 02:00 IST</text>
-<rect x="840" y="170" width="160" height="84" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="920.0" y="208.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">PostgreSQL 15</text>
-<text x="920.0" y="226.0" font-size="13" text-anchor="middle" fill="#55646C">the system of record</text>
-<rect x="840" y="300" width="160" height="64" rx="6" fill="#FFFFFF" stroke="#7B8A92" stroke-width="1.5"/>
-<text x="920.0" y="328.0" font-size="13" text-anchor="middle" fill="#1F2A30" font-weight="700">Simulated SMS</text>
-<text x="920.0" y="346.0" font-size="13" text-anchor="middle" fill="#55646C">internal only</text>
-<polyline points="920,122 920,170" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
-<polygon points="920,170 916.1,161.9 923.9,161.9" fill="#7B8A92"/>
-<rect x="925.0" y="139.0" width="75.0" height="16" fill="#FBFAF6"/>
-<text x="928" y="151" font-size="12" text-anchor="start" fill="#55646C">after 15 days</text>
-<polyline points="730,212 840,212" fill="none" stroke="#B8430F" stroke-width="2"/>
-<polygon points="840,212 831.9,215.9 831.9,208.1" fill="#B8430F"/>
-<rect x="751.2" y="193.5" width="85.5" height="15.5" fill="#FBFAF6"/>
-<text x="794" y="205" font-size="11.5" text-anchor="middle" fill="#55646C">one transaction</text>
-<polyline points="730,332 840,332" fill="none" stroke="#7B8A92" stroke-width="1.6"/>
-<polygon points="840,332 831.9,335.9 831.9,328.1" fill="#7B8A92"/>
-<rect x="759.5" y="313.5" width="69.0" height="15.5" fill="#FBFAF6"/>
-<text x="794" y="325" font-size="11.5" text-anchor="middle" fill="#55646C">after commit</text>
-</svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="system-title system-desc" id="system-root">
+        <title id="system-title">One process, one set of rules, one database</title>
+        <desc id="system-desc">Both assistants and the web form reach one app behind Caddy, where shared rules guard the single PostgreSQL database.</desc>
+        <defs>
+      <style>#system-root { --color-paper: #FAF7F0; --color-ink: #12263A; --color-muted: #3D566E; --color-accent: #A84B06;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', serif; --font-mono: 'Geist Mono', ui-monospace, monospace; }
+      #system-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #system-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#system-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="system-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3D566E"/></marker>
+          <marker id="system-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A84B06"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF7F0"/>
+        <rect x="312" y="72" width="928" height="536" rx="8" fill="#F1EDE3" stroke="#4A6076" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <text x="328" y="92" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#4A6076" text-anchor="start" letter-spacing="0.08em">ONE VM. ONLY CADDY IS PUBLIC: HTTPS, 7 MIB LIMIT</text>
+        <path d="M 240,168 H 360" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#system-arrow)"/>
+        <path d="M 240,328 H 360" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#system-arrow)"/>
+        <path d="M 240,488 H 360" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#system-arrow)"/>
+        <path d="M 600,168 H 680" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#system-arrow)"/>
+        <path d="M 600,328 H 680" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#system-arrow)"/>
+        <path d="M 600,488 H 680" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#system-arrow)"/>
+        <path d="M 880,328 H 960" fill="none" stroke="#A84B06" stroke-width="1.8" marker-end="url(#system-arrow-accent)"/>
+        <path d="M 1080,208 V 280" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#system-arrow)"/>
+        <rect x="252" y="146" width="49" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="276" y="158" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">TOKEN</text>
+        <rect x="252" y="306" width="49" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="276" y="318" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">TOKEN</text>
+        <rect x="243" y="466" width="66" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="276" y="478" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">SESSION</text>
+        <rect x="892" y="306" width="57" height="16" rx="2" fill="#F1EDE3"/>
+        <text x="920" y="318" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#A84B06" text-anchor="middle" letter-spacing="0.06em">WRITES</text>
+        <rect x="1107" y="236" width="106" height="16" rx="2" fill="#F1EDE3"/>
+        <text x="1160" y="248" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">PAST 15 DAYS</text>
+        <rect x="40" y="120" width="200" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="40" y="120" width="200" height="96" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="140.0" y="165.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Citizen's assistant</text>
+        <text x="140.0" y="184.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">any MCP client</text>
+        <rect x="40" y="280" width="200" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="40" y="280" width="200" height="96" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="140.0" y="325.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Officer's assistant</text>
+        <text x="140.0" y="344.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">any MCP client</text>
+        <rect x="40" y="440" width="200" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="40" y="440" width="200" height="96" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="140.0" y="485.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Browser</text>
+        <text x="140.0" y="504.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">citizen, officer</text>
+        <rect x="360" y="120" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="360" y="120" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="480.0" y="165.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">/mcp/citizen</text>
+        <text x="480.0" y="184.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">8 tools</text>
+        <rect x="360" y="280" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="360" y="280" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="480.0" y="325.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">/mcp/officer</text>
+        <text x="480.0" y="344.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">3 tools</text>
+        <rect x="360" y="440" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="360" y="440" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="480.0" y="485.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Portal and OAuth</text>
+        <text x="480.0" y="504.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">forms, sign-in</text>
+        <rect x="680" y="120" width="200" height="416" rx="6" fill="#FAF7F0"/>
+        <rect x="680" y="120" width="200" height="416" rx="6" fill="#FBEEDF" stroke="#A84B06" stroke-width="1.2"/>
+        <text x="780.0" y="325.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#A84B06" text-anchor="middle" font-weight="600">Shared rules</text>
+        <text x="780.0" y="344.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">portal.py, pension.py</text>
+        <rect x="960" y="280" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="960" y="280" width="240" height="96" rx="6" fill="#F1EDE3" stroke="#3D566E" stroke-width="1"/>
+        <text x="1080.0" y="325.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">PostgreSQL</text>
+        <text x="1080.0" y="344.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">system of record</text>
+        <rect x="960" y="112" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="960" y="112" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="1080.0" y="157.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Scheduler</text>
+        <text x="1080.0" y="176.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">daily, 02:00 IST</text>
+      </svg>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Who can move an application</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FAF7F0; --color-ink: #12263A; --color-muted: #3D566E; --color-accent: #A84B06;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', serif; --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+      letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">State machine</p>
+    <h1>Who can move an application</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="states-title states-desc">
+        <title id="states-title">Who can move an application</title>
+        <desc id="states-desc">A submitted application stays pending until an officer decides with a reason, the citizen withdraws, or the scheduler approves it after 15 days.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3D566E"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A84B06"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF7F0"/>
+        <circle cx="84" cy="288" r="6" fill="#12263A"/>
+        <path d="M 90,288 H 200" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="116" y="266" width="57" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="144" y="278" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">SUBMIT</text>
+        <path d="M 400,264 H 440 Q 448,264 448,256 V 120 Q 448,112 456,112 H 760" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 400,280 H 464 Q 472,280 472,272 V 240 Q 472,232 480,232 H 760" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 400,296 H 464 Q 472,296 472,304 V 344 Q 472,352 480,352 H 760" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 400,312 H 440 Q 448,312 448,320 V 464 Q 448,472 456,472 H 760" fill="none" stroke="#A84B06" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <rect x="559" y="90" width="123" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="620" y="102" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">OFFICER+REASON</text>
+        <rect x="559" y="210" width="123" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="620" y="222" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">OFFICER+REASON</text>
+        <rect x="575" y="330" width="90" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="620" y="342" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">CITIZEN OK</text>
+        <rect x="567" y="450" width="106" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="620" y="462" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#A84B06" text-anchor="middle" letter-spacing="0.06em">PAST 15 DAYS</text>
+        <path d="M 1000,352 H 1056 Q 1064,352 1064,360 V 540 Q 1064,548 1056,548 H 328 Q 320,548 320,540 V 328" fill="none" stroke="#3D566E" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <path d="M 1000,232 H 1080 Q 1088,232 1088,240 V 556 Q 1088,564 1080,564 H 288 Q 280,564 280,556 V 328" fill="none" stroke="#3D566E" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="655" y="526" width="90" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="700" y="538" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">WHILE OPEN</text>
+        <rect x="655" y="576" width="90" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="700" y="588" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">WHILE OPEN</text>
+        <rect x="200" y="248" width="200" height="80" rx="6" fill="#FAF7F0"/>
+        <rect x="200" y="248" width="200" height="80" rx="6" fill="#F1EDE3" stroke="#3D566E" stroke-width="1"/>
+        <text x="300.0" y="285.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">PENDING</text>
+        <text x="300.0" y="304.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">live</text>
+        <rect x="760" y="80" width="240" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="760" y="80" width="240" height="64" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="880.0" y="109.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">APPROVED</text>
+        <text x="880.0" y="128.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">live</text>
+        <rect x="760" y="200" width="240" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="760" y="200" width="240" height="64" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="880.0" y="229.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">REJECTED</text>
+        <text x="880.0" y="248.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">ended</text>
+        <rect x="760" y="320" width="240" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="760" y="320" width="240" height="64" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="880.0" y="349.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">WITHDRAWN</text>
+        <text x="880.0" y="368.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">ended</text>
+        <rect x="760" y="440" width="240" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="760" y="440" width="240" height="64" rx="6" fill="#FBEEDF" stroke="#A84B06" stroke-width="1.2"/>
+        <text x="880.0" y="469.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#A84B06" text-anchor="middle" font-weight="600">DEEMED_APPROVED</text>
+        <text x="880.0" y="488.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">live</text>
+        <line x1="40" y1="620" x2="1240" y2="620" stroke="#4A6076" stroke-width="0.6" stroke-opacity="0.4"/>
+        <text x="40" y="652" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E" text-anchor="start">Live applications block a second one. Officers decide by day 15. Submitting closes on 31 October 2026 at 23:59 IST.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

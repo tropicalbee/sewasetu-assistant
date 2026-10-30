@@ -59,9 +59,11 @@ walkthrough), read-only, and a fourth reviewed the fixes. No Critical finding. N
 path found for a citizen to reach officer tools, or for the assistant to get a
 pension the web form refuses.
 
-The handout's original README was not found: not in Git (the first README, commit
-`9a23b48`, is already rewritten) and not in the backup (13 Oct, already edited). The
-handout is outside this project.
+The handout's original README is not in Git (the first README, commit `9a23b48`, is
+already rewritten) or in the backup. It was read from the handout folder on 30 Oct:
+its deployment, OAuth, status and token features are all present. The citizen form
+templates differ from the handout only by CSRF tokens. Its open SMS inbox is now
+department-only, with the Simulated SMS panel for testers (D1).
 
 Fixed, each test seen failing first (`tests/test_release_review.py`: 70 failed, 14
 passed as coverage of behaviour that was already right; then 7 more failed from the

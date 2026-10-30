@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>One process, one set of rules, one database</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FAF7F0; --color-ink: #12263A; --color-muted: #3D566E; --color-accent: #A84B06;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', serif; --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+      letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture</p>
+    <h1>One process, one set of rules, one database</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="system-title system-desc">
+        <title id="system-title">One process, one set of rules, one database</title>
+        <desc id="system-desc">Both assistants and the web form reach one app behind Caddy, where shared rules guard the single PostgreSQL database.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3D566E"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A84B06"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF7F0"/>
+        <rect x="312" y="72" width="928" height="536" rx="8" fill="#F1EDE3" stroke="#4A6076" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <text x="328" y="92" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#4A6076" text-anchor="start" letter-spacing="0.08em">ONE VM. ONLY CADDY IS PUBLIC: HTTPS, 7 MIB LIMIT</text>
+        <path d="M 240,168 H 360" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 240,328 H 360" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 240,488 H 360" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 600,168 H 680" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 600,328 H 680" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 600,488 H 680" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 880,328 H 960" fill="none" stroke="#A84B06" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <path d="M 1080,208 V 280" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="252" y="146" width="49" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="276" y="158" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">TOKEN</text>
+        <rect x="252" y="306" width="49" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="276" y="318" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">TOKEN</text>
+        <rect x="243" y="466" width="66" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="276" y="478" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">SESSION</text>
+        <rect x="892" y="306" width="57" height="16" rx="2" fill="#F1EDE3"/>
+        <text x="920" y="318" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#A84B06" text-anchor="middle" letter-spacing="0.06em">WRITES</text>
+        <rect x="1107" y="236" width="106" height="16" rx="2" fill="#F1EDE3"/>
+        <text x="1160" y="248" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">PAST 15 DAYS</text>
+        <rect x="40" y="120" width="200" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="40" y="120" width="200" height="96" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="140.0" y="165.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Citizen's assistant</text>
+        <text x="140.0" y="184.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">any MCP client</text>
+        <rect x="40" y="280" width="200" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="40" y="280" width="200" height="96" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="140.0" y="325.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Officer's assistant</text>
+        <text x="140.0" y="344.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">any MCP client</text>
+        <rect x="40" y="440" width="200" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="40" y="440" width="200" height="96" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="140.0" y="485.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Browser</text>
+        <text x="140.0" y="504.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">citizen, officer</text>
+        <rect x="360" y="120" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="360" y="120" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="480.0" y="165.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">/mcp/citizen</text>
+        <text x="480.0" y="184.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">8 tools</text>
+        <rect x="360" y="280" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="360" y="280" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="480.0" y="325.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">/mcp/officer</text>
+        <text x="480.0" y="344.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">3 tools</text>
+        <rect x="360" y="440" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="360" y="440" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="480.0" y="485.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Portal and OAuth</text>
+        <text x="480.0" y="504.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">forms, sign-in</text>
+        <rect x="680" y="120" width="200" height="416" rx="6" fill="#FAF7F0"/>
+        <rect x="680" y="120" width="200" height="416" rx="6" fill="#FBEEDF" stroke="#A84B06" stroke-width="1.2"/>
+        <text x="780.0" y="325.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#A84B06" text-anchor="middle" font-weight="600">Shared rules</text>
+        <text x="780.0" y="344.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">portal.py, pension.py</text>
+        <rect x="960" y="280" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="960" y="280" width="240" height="96" rx="6" fill="#F1EDE3" stroke="#3D566E" stroke-width="1"/>
+        <text x="1080.0" y="325.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">PostgreSQL</text>
+        <text x="1080.0" y="344.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">system of record</text>
+        <rect x="960" y="112" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="960" y="112" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="1080.0" y="157.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Scheduler</text>
+        <text x="1080.0" y="176.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">daily, 02:00 IST</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

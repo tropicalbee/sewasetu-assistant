@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>One MCP server against two</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FAF7F0; --color-ink: #12263A; --color-muted: #3D566E; --color-accent: #A84B06;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', serif; --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+      letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture delta</p>
+    <h1>One MCP server against two</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="two-servers-title two-servers-desc" data-diagram="architecture-delta">
+        <title id="two-servers-title">One MCP server against two</title>
+        <desc id="two-servers-desc">Replacing one shared MCP server with two gives each role its own tool list, and a citizen token is refused at the officer endpoint.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3D566E"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A84B06"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF7F0"/>
+        <text x="40" y="188" font-family="'Geist', system-ui, sans-serif" font-size="14" fill="#12263A" text-anchor="start" font-weight="600">Rejected: one server</text>
+        <text x="808" y="188" font-family="'Geist', system-ui, sans-serif" font-size="14" fill="#A84B06" text-anchor="start" font-weight="600">Chosen: two servers</text>
+        <g data-snapshot="before" data-grid="432 360 4" transform="translate(40 132)">
+        <path d="M 160,120 H 272" fill="none" stroke="#3D566E" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)" data-kind="relationship" data-object-id="r-citizen-all" data-status="removed" data-signature="r-citizen-all;v1" data-from="citizen" data-to="one"/>
+        <rect x="163" y="96" width="106" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="216" y="108" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">ALL 11 TOOLS</text>
+        <path d="M 160,280 H 272" fill="none" stroke="#3D566E" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)" data-kind="relationship" data-object-id="r-officer-all" data-status="removed" data-signature="r-officer-all;v1" data-from="officer" data-to="one"/>
+        <rect x="163" y="256" width="106" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="216" y="268" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">ALL 11 TOOLS</text>
+        <g data-kind="component" data-object-id="citizen" data-status="unchanged" data-signature="citizen;v1">
+        <rect data-role="bounds" x="0" y="80" width="160" height="80" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="80.0" y="117.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Citizen client</text>
+        <text x="80.0" y="136.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">citizen token</text>
+        </g>
+        <g data-kind="component" data-object-id="officer" data-status="unchanged" data-signature="officer;v1">
+        <rect data-role="bounds" x="0" y="240" width="160" height="80" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="80.0" y="277.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Officer client</text>
+        <text x="80.0" y="296.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">officer token</text>
+        </g>
+        <g data-kind="component" data-object-id="one" data-status="removed" data-signature="one;v1">
+        <rect data-role="bounds" x="272" y="80" width="160" height="240" rx="6" fill="#FFFFFF" stroke="#3D566E" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="352.0" y="197.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">/mcp</text>
+        <text x="352.0" y="216.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">one tool list</text>
+        </g>
+        </g>
+        <g data-snapshot="after" data-grid="432 360 4" transform="translate(808 132)">
+        <path d="M 160,104 H 272" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)" data-kind="relationship" data-object-id="r-citizen" data-status="added" data-signature="r-citizen;v1" data-from="citizen" data-to="mcp-citizen"/>
+        <rect x="159" y="80" width="115" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="216" y="92" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">LISTS 8 TOOLS</text>
+        <path d="M 160,296 H 272" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)" data-kind="relationship" data-object-id="r-officer" data-status="added" data-signature="r-officer;v1" data-from="officer" data-to="mcp-officer"/>
+        <rect x="159" y="310" width="115" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="216" y="322" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">LISTS 3 TOOLS</text>
+        <path d="M 160,136 H 208 Q 216,136 216,144 V 256 Q 216,264 224,264 H 272" fill="none" stroke="#A84B06" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow-accent)" data-kind="relationship" data-object-id="r-refused" data-status="added" data-signature="r-refused;v1" data-from="citizen" data-to="mcp-officer"/>
+        <rect x="223" y="192" width="98" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="272" y="204" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#A84B06" text-anchor="middle" letter-spacing="0.06em">401 REFUSED</text>
+        <g data-kind="component" data-object-id="citizen" data-status="unchanged" data-signature="citizen;v1">
+        <rect data-role="bounds" x="0" y="80" width="160" height="80" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="80.0" y="117.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Citizen client</text>
+        <text x="80.0" y="136.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">citizen token</text>
+        </g>
+        <g data-kind="component" data-object-id="officer" data-status="unchanged" data-signature="officer;v1">
+        <rect data-role="bounds" x="0" y="240" width="160" height="80" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="80.0" y="277.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Officer client</text>
+        <text x="80.0" y="296.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">officer token</text>
+        </g>
+        <g data-kind="component" data-object-id="mcp-citizen" data-status="added" data-signature="mcp-citizen;v1">
+        <rect data-role="bounds" x="272" y="80" width="160" height="80" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="352.0" y="117.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">/mcp/citizen</text>
+        <text x="352.0" y="136.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">8 citizen tools</text>
+        </g>
+        <g data-kind="component" data-object-id="mcp-officer" data-status="added" data-signature="mcp-officer;v1">
+        <rect data-role="bounds" x="272" y="240" width="160" height="80" rx="6" fill="#FBEEDF" stroke="#A84B06" stroke-width="1.2"/>
+        <text x="352.0" y="277.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#A84B06" text-anchor="middle" font-weight="600">/mcp/officer</text>
+        <text x="352.0" y="296.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">3 officer tools</text>
+        </g>
+        </g>
+        <text x="500" y="214" font-family="'Geist', system-ui, sans-serif" font-size="14" fill="#12263A" text-anchor="start" font-weight="600">What changes</text>
+        <text data-change="REMOVED" data-target="one" x="500" y="244" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E">REMOVED /mcp, one list for both roles</text>
+        <text data-change="REMOVED" data-target="r-citizen-all" x="500" y="272" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E">REMOVED citizen's view of officer tools</text>
+        <text data-change="REMOVED" data-target="r-officer-all" x="500" y="300" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E">REMOVED officer's view of citizen tools</text>
+        <text data-change="ADDED" data-target="mcp-citizen" x="500" y="328" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E">ADDED /mcp/citizen, own audience</text>
+        <text data-change="ADDED" data-target="mcp-officer" x="500" y="356" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E">ADDED /mcp/officer, own audience</text>
+        <text data-change="ADDED" data-target="r-citizen" x="500" y="384" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E">ADDED citizen token to /mcp/citizen</text>
+        <text data-change="ADDED" data-target="r-officer" x="500" y="412" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E">ADDED officer token to /mcp/officer</text>
+        <text data-change="ADDED" data-target="r-refused" x="500" y="440" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E">ADDED refusal of a citizen token</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

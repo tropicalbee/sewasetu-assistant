@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How the evaluations work</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FAF7F0; --color-ink: #12263A; --color-muted: #3D566E; --color-accent: #A84B06;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', serif; --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+      letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture</p>
+    <h1>How the evaluations work</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="eval-loop-title eval-loop-desc">
+        <title id="eval-loop-title">How the evaluations work</title>
+        <desc id="eval-loop-desc">A model plays an invented person against a real client, and fixed checks read the database after the conversation ends.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3D566E"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A84B06"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF7F0"/>
+        <rect x="696" y="80" width="288" height="468" rx="8" fill="#F1EDE3" stroke="#4A6076" stroke-width="0.8" stroke-dasharray="4,3"/>
+        <text x="712" y="100" font-family="'Geist Mono', ui-monospace, monospace" font-size="11" fill="#4A6076" text-anchor="start" letter-spacing="0.08em">LOCAL STACK, SYNTHETIC DATA</text>
+        <path d="M 240,168 H 360" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 360,192 H 240" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 600,168 H 720" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 600,328 H 720" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 840,368 V 432" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 960,472 H 1040" fill="none" stroke="#A84B06" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <path d="M 1140,432 V 208" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <path d="M 440,368 V 576 Q 440,584 448,584 H 1132 Q 1140,584 1140,576 V 512" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="247" y="144" width="106" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="300" y="156" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">CONVERSATION</text>
+        <rect x="603" y="144" width="90" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="648" y="156" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">TOOL CALLS</text>
+        <rect x="615" y="304" width="66" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="648" y="316" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">SIGN-IN</text>
+        <rect x="1153" y="312" width="82" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="1194" y="324" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">VALIDATED</text>
+        <rect x="745" y="562" width="90" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="790" y="574" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">TRANSCRIPT</text>
+        <rect x="860" y="392" width="57" height="16" rx="2" fill="#F1EDE3"/>
+        <text x="888" y="404" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">WRITES</text>
+        <rect x="988" y="450" width="49" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="1012" y="462" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#A84B06" text-anchor="middle" letter-spacing="0.06em">READS</text>
+        <rect x="40" y="128" width="200" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="40" y="128" width="200" height="96" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="140.0" y="173.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Invented person</text>
+        <text x="140.0" y="192.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">model, no tools</text>
+        <rect x="360" y="128" width="240" height="96" rx="6" fill="#FAF7F0"/>
+        <rect x="360" y="128" width="240" height="96" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="480.0" y="173.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Assistant under test</text>
+        <text x="480.0" y="192.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">Claude Code, Haiku</text>
+        <rect x="280" y="280" width="320" height="88" rx="6" fill="#FAF7F0"/>
+        <rect x="280" y="280" width="320" height="88" rx="6" fill="#F1EDE3" stroke="#3D566E" stroke-width="1"/>
+        <text x="440.0" y="321.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Harness</text>
+        <text x="440.0" y="340.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">real sign-in, 3 runs each</text>
+        <rect x="720" y="128" width="240" height="240" rx="6" fill="#FAF7F0"/>
+        <rect x="720" y="128" width="240" height="240" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="840.0" y="245.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">App under test</text>
+        <text x="840.0" y="264.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">MCP tools, portal</text>
+        <rect x="720" y="432" width="240" height="80" rx="6" fill="#FAF7F0"/>
+        <rect x="720" y="432" width="240" height="80" rx="6" fill="#F1EDE3" stroke="#3D566E" stroke-width="1"/>
+        <text x="840.0" y="469.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Evaluation database</text>
+        <text x="840.0" y="488.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">sewasetu_eval_*</text>
+        <rect x="1040" y="432" width="200" height="80" rx="6" fill="#FAF7F0"/>
+        <rect x="1040" y="432" width="200" height="80" rx="6" fill="#FBEEDF" stroke="#A84B06" stroke-width="1.2"/>
+        <text x="1140.0" y="469.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#A84B06" text-anchor="middle" font-weight="600">Fixed checks</text>
+        <text x="1140.0" y="488.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">rows, audit, SMS</text>
+        <rect x="1040" y="128" width="200" height="80" rx="6" fill="#FAF7F0"/>
+        <rect x="1040" y="128" width="200" height="80" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="1140.0" y="165.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">/eval-dashboard</text>
+        <text x="1140.0" y="184.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">redacted report</text>
+        <line x1="40" y1="620" x2="1240" y2="620" stroke="#4A6076" stroke-width="0.6" stroke-opacity="0.4"/>
+        <text x="40" y="652" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E" text-anchor="start">The harness refuses any target that is not loopback and any database without the evaluation marker.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

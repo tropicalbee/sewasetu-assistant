@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How a citizen applies</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FAF7F0; --color-ink: #12263A; --color-muted: #3D566E; --color-accent: #A84B06;
+      --font-sans: 'Geist', system-ui, sans-serif; --font-serif: 'Instrument Serif', 'Noto Serif', serif; --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+      letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Sequence</p>
+    <h1>How a citizen applies</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="citizen-path-title citizen-path-desc">
+        <title id="citizen-path-title">How a citizen applies</title>
+        <desc id="citizen-path-desc">The OTP and the age proof go from the person to the portal in a browser, so the model holds only a token and a document ID.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3D566E"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A84B06"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAF7F0"/>
+        <line x1="140" y1="104" x2="140" y2="648" stroke="#4A6076" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.6"/>
+        <line x1="400" y1="104" x2="400" y2="648" stroke="#4A6076" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.6"/>
+        <line x1="640" y1="104" x2="640" y2="648" stroke="#4A6076" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.6"/>
+        <line x1="880" y1="104" x2="880" y2="648" stroke="#4A6076" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.6"/>
+        <line x1="1120" y1="104" x2="1120" y2="648" stroke="#4A6076" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.6"/>
+        <path d="M 140,140 H 400" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="213" y="118" width="115" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="270.0" y="130" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">APPLY FOR HER</text>
+        <path d="M 140,182 H 880" fill="none" stroke="#A84B06" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <rect x="209" y="160" width="123" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="270" y="172" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#A84B06" text-anchor="middle" letter-spacing="0.06em">OTP IN BROWSER</text>
+        <path d="M 880,224 H 400" fill="none" stroke="#3D566E" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="736" y="202" width="49" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="760" y="214" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">TOKEN</text>
+        <path d="M 400,266 H 640" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="471" y="244" width="98" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="520.0" y="256" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">UPLOAD LINK</text>
+        <path d="M 640,308 H 400" fill="none" stroke="#3D566E" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="463" y="286" width="115" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="520.0" y="298" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">ONE-TIME LINK</text>
+        <path d="M 140,350 H 880" fill="none" stroke="#A84B06" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+        <rect x="229" y="328" width="82" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="270" y="340" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#A84B06" text-anchor="middle" letter-spacing="0.06em">AGE PROOF</text>
+        <path d="M 880,392 H 1120" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="947" y="370" width="106" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="1000.0" y="382" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">PROOF LINKED</text>
+        <path d="M 400,434 H 640" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="487" y="412" width="66" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="520.0" y="424" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">PREVIEW</text>
+        <path d="M 140,476 H 400" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="217" y="454" width="106" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="270.0" y="466" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">YES, I AGREE</text>
+        <path d="M 400,518 H 640" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="492" y="496" width="57" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="520.0" y="508" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">SUBMIT</text>
+        <path d="M 640,560 H 1120" fill="none" stroke="#3D566E" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="823" y="538" width="115" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="880.0" y="550" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">ROW AND AUDIT</text>
+        <path d="M 640,602 H 400" fill="none" stroke="#3D566E" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="459" y="580" width="123" height="16" rx="2" fill="#FAF7F0"/>
+        <text x="520.0" y="592" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#4A6076" text-anchor="middle" letter-spacing="0.06em">APPLICATION NO</text>
+        <rect x="40" y="40" width="200" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="40" y="40" width="200" height="64" rx="6" fill="#ECEEF0" stroke="#4A6076" stroke-width="1"/>
+        <text x="140.0" y="69.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Citizen or helper</text>
+        <text x="140.0" y="88.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">phone or kiosk</text>
+        <rect x="300" y="40" width="200" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="300" y="40" width="200" height="64" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="400.0" y="69.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Assistant</text>
+        <text x="400.0" y="88.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">the model</text>
+        <rect x="540" y="40" width="200" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="540" y="40" width="200" height="64" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="640.0" y="69.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">MCP tools</text>
+        <text x="640.0" y="88.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">/mcp/citizen</text>
+        <rect x="780" y="40" width="200" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="780" y="40" width="200" height="64" rx="6" fill="#FFFFFF" stroke="#12263A" stroke-width="1"/>
+        <text x="880.0" y="69.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">Portal page</text>
+        <text x="880.0" y="88.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">in the browser</text>
+        <rect x="1020" y="40" width="200" height="64" rx="6" fill="#FAF7F0"/>
+        <rect x="1020" y="40" width="200" height="64" rx="6" fill="#F1EDE3" stroke="#3D566E" stroke-width="1"/>
+        <text x="1120.0" y="69.0" font-family="'Geist', system-ui, sans-serif" font-size="16" fill="#12263A" text-anchor="middle" font-weight="600">PostgreSQL</text>
+        <text x="1120.0" y="88.0" font-family="'Geist Mono', ui-monospace, monospace" font-size="12" fill="#3D566E" text-anchor="middle">system of record</text>
+        <line x1="40" y1="664" x2="1240" y2="664" stroke="#4A6076" stroke-width="0.6" stroke-opacity="0.4"/>
+        <path d="M 40,692 H 80" fill="none" stroke="#A84B06" stroke-width="1.8"/>
+        <text x="92" y="696" font-family="'Geist', system-ui, sans-serif" font-size="11" fill="#3D566E" text-anchor="start">Goes around the model. OTPs, passwords and proof files never enter the conversation.</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
