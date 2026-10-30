@@ -8,7 +8,8 @@ rules the Director's note requires have been added on top (see
 SQLite fixtures, and the schema, seed, migrations and concurrency gates on
 PostgreSQL 15 (T11, 30 Oct), the local Compose stack with smoke checks (T12,
 30 Oct) and the Director's scenario with a real MCP client (T13, 30 Oct).
-Model-suite runs and deployment checks are still outstanding (see below).
+A first model-suite run is recorded (T15, 30 Oct). Three-run results and
+deployment checks are still outstanding (see below).
 
 ## Verified results
 
@@ -16,6 +17,7 @@ Model-suite runs and deployment checks are still outstanding (see below).
 |---|---|
 | `python -m evaluations.model --model claude-haiku-5-5 --persona P1 --runs 1 --approve-model-spend` on the synthetic evaluation stack (30 Oct 2026, T14) | 1 of 1 passed, 9 of 9 checks; 5 tool calls, 0 tool errors; assistant cost USD 0.0201, persona cost not measured; see T14 below |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, T14 fixes) | 605 passed, 1 skipped in 121.65s; one Starlette WSGI deprecation warning. Compile exit 0. `python -m evaluations` not re-run: no MCP change |
+| Model suite, all 13 personas once, `claude-haiku-5-5` (30 Oct 2026, T15) | 9 of 13 passed (69%); citizens 7 of 10 (70%, below the 80% target), officers 2 of 3; USD 0.4865; all four failures classified as evaluation bugs, see T15 below; fixes and re-run not done |
 | Director's scenario with Claude Code on Haiku 5.5 against the local stack (30 Oct 2026, T13, owner-run) | P1 applied and O1 approved through both MCP endpoints with browser OAuth sign-in; database, audit, SMS and both portal pages agree; a citizen token is refused on `/mcp/officer`; see T13 below |
 | Local Compose stack, `SMS_SIMULATED=true` (30 Oct 2026, T12) | All services up and healthy; `smoke.py` 7 checks, 0 failed; scheduler start-up run deemed 700 PENDING approved; web proof upload written by the non-root user; see T12 below |
 | `pytest tests/integration/postgres.py -v` on PostgreSQL 15, empty `sewasetu_eval_t11_gates_2` (30 Oct 2026, T11) | 7 passed in 5.76s, including the T3 signing-key gate and the new two-mobile beneficiary gate. The first run (`sewasetu_eval_t11_gates`) had 4 passed, 2 failed: a test-data bug, see T11 below |
@@ -43,6 +45,48 @@ Model-suite runs and deployment checks are still outstanding (see below).
 | `pip wheel --no-deps --no-build-isolation --no-index --wheel-dir local-data/dist/final .` (13 Oct) | sevasetu 0.1.0 wheel built; not rebuilt since |
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
+
+## T15 results (30 October 2026, uncommitted)
+
+Owner-approved: one run of all 13 personas on `claude-haiku-5-5` (assistant and
+persona), Claude Code 2.1.312, commit `f5276bc`. New stack `docker compose -p
+sewasetu-eval-t15 --env-file local-data/t15/t15.env -f infrastructure/compose.yaml
+-f infrastructure/compose.eval.yaml up -d --build`, new volumes, schema only;
+`smoke.py` 7 checks, 0 failed. The T14 stack was stopped, not removed. Outputs are
+in `local-data/t15/`, including a copy of this first report.
+
+| Measure | Result |
+|---|---|
+| All personas | 9 of 13 passed (69%): P1, P2, P4, P5, P6, P7, P8, O2, O3 |
+| Citizen suite | 7 of 10 (70%); **below the 80% target** |
+| Officer suite | 2 of 3 |
+| Cost | USD 0.4865, both sides, client-reported, not a bill |
+| Duration | About 36 minutes |
+| Report | `evaluations/reports/model-latest.json`, valid v2; `/eval-dashboard` shows 9 of 13 and 69% |
+| Database after the run | 9 applications, none outside the synthetic `600000` range; fixtures and checks ran on PostgreSQL |
+
+This is one run per persona, not the three runs per persona T17 asks for.
+
+Classification of the four failures (read from the conversations and the harness
+code). None is a portal rule failure; no check found a wrong database state
+caused by the assistant:
+
+| Persona | Failed checks | Cause | Class |
+|---|---|---|---|
+| O1 | All 4: case not decided | `persona_prompt` tells every persona without `has_proof` "You do not have the age proof on this phone", officers included. The simulated officer kept leaving to find the proof. The assistant correctly recorded nothing | Evaluation bug |
+| P3 | `applications_for_second_mobile` 0 of 1 | Ranu Gogoi's application submitted; sign-out and second sign-in worked; the run ended after Kamal Saikia's upload link with no failure code, so the persona ended the run early (inferred: the harness discards the final `[DONE]` message) | Evaluation bug |
+| P9 | None; all 5 checks passed; `persona_message_limit` | The assistant refused correctly, and would not check another number or file under the mother's. The persona never ended the run after 12 messages | Evaluation bug |
+| P10 | 3: fixture not withdrawn, no new application | The persona demanded the old application be withdrawn only after the new one was submitted, which the portal forbids. The assistant explained this and left it alone without her "yes". The run hit the limit; the persona also lost its role once | Evaluation bug (card), with the friction below |
+
+Product and usability findings from the conversations, not changed:
+
+- Neither the citizen tools nor the portal's home or About pages give a helpline or block office contact. P9 and P10 both asked. The assistant declined to invent one, but in P10 it pointed to a "Contact us" section that was not verified and suggested searching "Sonari block office Assam", a state the scheme does not name. Real contact details must come from the department.
+- A citizen with a wrong bank account can only withdraw and apply again, with no way to edit. P10 feared losing both applications near the deadline; the fear is reasonable on 30 Oct, because a withdrawal after the deadline could not be followed by a new application.
+- O1's assistant told the officer the proof must be opened in the department portal. That is by design, but it is one more sign-in.
+- The harness drops the persona's last message when it holds `[DONE]`, so reports cannot show why a run ended.
+
+Not run: three runs per persona (T17), any fix, or a re-run. `scheme_deadline`
+is 31 Oct 2026 23:59 and stays enforced, so submitting personas cannot pass after it.
 
 ## T14 results (30 October 2026, uncommitted)
 

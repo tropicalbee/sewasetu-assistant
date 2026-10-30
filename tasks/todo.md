@@ -319,7 +319,7 @@ and their database and transcript checks.
 
 **Verification:**
 - [x] Persona schema test; fixture tests; full suite passes (27 Oct 2026)
-- [ ] Fixtures and checks on PostgreSQL in a `sewasetu_eval_*` database: **not run** (no database server overnight)
+- [x] Fixtures and checks on PostgreSQL in a `sewasetu_eval_*` database (30 Oct 2026, T15 run, see STATUS)
 
 **Dependencies:** T14
 **Files:** `src/sevasetu/evaluation/personas.json`, `evaluations/model/checks.py` (new), `evaluations/model/fixtures.py` (new), `evaluations/model/runner.py`, `evaluations/model/claude_code.py`, `evaluations/model/__main__.py`, `tests/test_model_eval.py`
