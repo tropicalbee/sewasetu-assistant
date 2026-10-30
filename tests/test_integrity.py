@@ -68,7 +68,7 @@ def test_web_channel_applies_the_same_beneficiary_rule(portal_db, proof_for, sig
     client = web_app.test_client()
     with client.session_transaction() as state:
         state.update(verified_mobile=SECOND, form_data=data, doc_path="synthetic-proof.pdf")
-    response = form_post(client, "/declaration")
+    response = form_post(client, "/declaration", {"declaration": "yes"})
     # Validation failures go back to /form/1; the beneficiary refusal returns home.
     assert response.status_code == 302 and response.location.endswith("/")
     with client.session_transaction() as state:

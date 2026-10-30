@@ -15,8 +15,15 @@
 				# Upload links carry a single-use ticket; it never reaches a log.
 				request>uri regexp ^/agent-upload/[^?]* /agent-upload/REDACTED
 				request>headers>Referer delete
+				# The redirect after consent carries a one-time sign-in code.
+				resp_headers>Location delete
 			}
 		}
+	}
+
+	# Above the app's 6 MB limit, so its friendly upload message still appears.
+	request_body {
+		max_size 7MiB
 	}
 
 	reverse_proxy app:8000

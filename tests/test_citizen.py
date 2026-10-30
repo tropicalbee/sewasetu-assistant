@@ -172,11 +172,9 @@ def test_portal_validation_failures_create_no_application(data, proof_for, porta
 def test_closed_window_blocks_preview_and_submission(data, proof_for, portal_db, monkeypatch):
     monkeypatch.setattr(portal, "now_ist", lambda: datetime(2026, 11, 1))
     document_id = proof_for(MOBILE)
-    preview = citizen.citizen_preview_application(data, document_id)
-    assert not preview["can_submit"]
-    assert "the application window has closed" in preview["errors"]
+    assert citizen.citizen_preview_application(data, document_id)["error"]["code"] == "window_closed"
     result = citizen.citizen_submit_application(data, document_id, declaration_confirmed=True)
-    assert result["error"]["code"] == "validation_failed"
+    assert result["error"]["code"] == "window_closed"
     assert db_rows(portal_db, "SELECT count(*) FROM applications")[0][0] == 0
 
 

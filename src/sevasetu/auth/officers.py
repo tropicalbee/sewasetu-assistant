@@ -166,6 +166,8 @@ def set_active(username, active):
         cur.execute("UPDATE officers SET active = %s WHERE username = %s", (bool(active), username))
         if cur.rowcount != 1:
             raise ValueError("Officer %s does not exist." % username)
+    if not active:
+        _end_sign_ins(username)
 
 
 def set_password(username, password):
@@ -175,6 +177,13 @@ def set_password(username, password):
                     (generate_password_hash(password), username))
         if cur.rowcount != 1:
             raise ValueError("Officer %s does not exist." % username)
+    _end_sign_ins(username)
+
+
+def _end_sign_ins(username):
+    """Assistant sign-ins do not survive a password change or a disable, or revive on enable."""
+    from sevasetu.auth.oauth import _revoke_grants
+    _revoke_grants("officer:" + username)
 
 
 def _read_password():

@@ -5,8 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     # Trust X-Forwarded-For only from the reverse proxy; set to its address.
     FORWARDED_ALLOW_IPS=127.0.0.1
 COPY pyproject.toml README.md ./
+COPY requirements/constraints-linux.txt requirements/
 COPY src/ ./src/
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir -c requirements/constraints-linux.txt .
 
 # Run unprivileged; named volumes inherit this ownership on first use.
 RUN useradd --system --uid 10001 --no-create-home sevasetu \

@@ -7,6 +7,11 @@ services:
     # Pin by digest at deploy time, for example caddy:2.8.4@sha256:<digest>.
     image: ${CADDY_IMAGE:?Set CADDY_IMAGE to the Caddy 2 image pinned by digest}
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
     # The only published ports on the host. HTTP redirects to HTTPS.
     ports:
       - "80:80"

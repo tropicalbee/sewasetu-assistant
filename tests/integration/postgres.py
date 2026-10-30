@@ -260,7 +260,7 @@ def test_web_and_mcp_share_duplicate_submission_serialization(runtime):
         with runtime.web_app.test_client() as client:
             with client.session_transaction() as session:
                 session.update(verified_mobile=mobile, form_data=_data("12" + mobile), doc_path=path, csrf_token="synthetic-csrf")
-            response = client.post("/declaration", data={"csrf_token": "synthetic-csrf"})
+            response = client.post("/declaration", data={"csrf_token": "synthetic-csrf", "declaration": "yes"})
             if response.status_code == 302:
                 assert response.location == "/", "Web loser must be the duplicate redirect."
                 with client.session_transaction() as session:
@@ -299,7 +299,7 @@ def test_one_beneficiary_from_two_mobiles_creates_one_application(runtime):
         with runtime.web_app.test_client() as client:
             with client.session_transaction() as session:
                 session.update(verified_mobile=web_mobile, form_data=_data(bank_account), doc_path=path, csrf_token="synthetic-csrf")
-            response = client.post("/declaration", data={"csrf_token": "synthetic-csrf"})
+            response = client.post("/declaration", data={"csrf_token": "synthetic-csrf", "declaration": "yes"})
             if response.status_code == 302:
                 assert response.location == "/", "Web loser must be the duplicate redirect."
                 with client.session_transaction() as session:

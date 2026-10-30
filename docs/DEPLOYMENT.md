@@ -23,7 +23,10 @@ override would publish port 8000 on the VM's loopback only and start no TLS prox
 ## 1. Provision
 
 1. Create the VM: Ubuntu LTS, 2 vCPU, 4 GB RAM, 40 GB disk (NFR-9).
-2. Point the host name at the VM's public address, or use `<address>.sslip.io`.
+2. Reserve a static IP for the VM first. With `sslip.io` a changed address changes
+   the host name, and every sign-in token and submitted link goes wrong. Point the
+   host name at it, or use `<address>.sslip.io`. Keep the host name lower-case and
+   short: upload links carry it, and a long link wraps in a terminal.
 3. Install Docker Engine and the Compose plugin from Docker's repository. Check
    that `docker compose version` reports 2.24.4 or later (the override uses
    `!reset`), and that Docker starts at boot:
@@ -32,8 +35,23 @@ override would publish port 8000 on the VM's loopback only and start no TLS prox
    sudo systemctl enable docker
    ```
 
-4. Clone the repository to `/opt/sewasetu` as the deployment user, who must be in
-   the `docker` group.
+4. Clone `main` to `/opt/sewasetu` as the deployment user, who must be in the
+   `docker` group. The repository is private, so give the VM a read-only deploy key:
+
+   ```sh
+   sudo mkdir -p /opt/sewasetu
+   sudo chown "$USER" /opt/sewasetu
+   ssh-keygen -t ed25519 -N "" -f ~/.ssh/sewasetu_deploy
+   cat ~/.ssh/sewasetu_deploy.pub
+   ```
+
+   Add the printed key on GitHub under the repository's Settings, Deploy keys, with
+   write access off. Then:
+
+   ```sh
+   GIT_SSH_COMMAND='ssh -i ~/.ssh/sewasetu_deploy' git clone --branch main git@github.com:tropicalbee/sewasetu-assistant.git /opt/sewasetu
+   git -C /opt/sewasetu config core.sshCommand 'ssh -i ~/.ssh/sewasetu_deploy'
+   ```
 
 ## 2. Firewall
 
@@ -47,6 +65,9 @@ sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 sudo ufw enable
 ```
+
+If your own address changes, SSH stops working. The provider's web console is the
+way back in.
 
 Docker writes its own firewall rules for published ports and bypasses `ufw` for
 them, so the Compose files are the real control: only `caddy` publishes ports.
@@ -76,7 +97,7 @@ Fill in `infrastructure/.env`:
 | Variable | Value |
 |---|---|
 | `DB_PASSWORD`, `SECRET_KEY` | The generated values. `SECRET_KEY` must stay the same across restarts |
-| `ADMIN_PASSWORD` | A long private passphrase for the department account. Never given to testers |
+| `ADMIN_PASSWORD` | A private passphrase of at least 16 characters for the department account; the app refuses a shorter one on HTTPS. Never given to testers. Wrap it in single quotes if it holds `$` or `#` |
 | `SITE_ADDRESS` | Host name only, e.g. `203.0.113.10.sslip.io` |
 | `PUBLIC_BASE_URL` | `https://` + `SITE_ADDRESS`, no trailing slash |
 | `CADDY_IMAGE` | Pinned image, see below |
@@ -173,6 +194,14 @@ never holds an upload ticket (only `/agent-upload/REDACTED` may appear):
 docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml logs caddy
 ```
 
+These checks cannot prove everything. A wrong host name still returns `401` on the
+MCP endpoints, and the dashboard returns `200` with no report. So also open
+`/eval-dashboard` and read "37 of 39 runs passed (95%)", and complete one real
+sign-in from an MCP client on each endpoint.
+
+Then add a free external uptime check on `https://<site>/healthz`. Docker restarts a
+crashed container but not an unhealthy one, and nothing else tells you the site is down.
+
 ## 7. Backups
 
 Nightly database dump and upload archive, 7 days on the VM (NFR-4).
@@ -245,14 +274,16 @@ Keep the running images for rollback, then update:
 ```sh
 docker image tag sewasetu-app:latest sewasetu-app:rollback
 docker image tag sewasetu-scheduler:latest sewasetu-scheduler:rollback
-sh infrastructure/backup.sh
+BACKUP_AGE_RECIPIENT=<age1-public-key> sh infrastructure/backup.sh
 git pull
 docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml up -d --build
+docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml restart caddy
 docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml ps
 ```
 
 `app` must return to `healthy`. Repeat the smoke checks. New migrations, if any,
-are applied with the command in section 4.
+are applied with the command in section 4. `restart caddy` makes it read a changed
+Caddyfile. A new dashboard report needs no rebuild: `git pull` is enough.
 
 ## 9. Rollback
 
@@ -266,6 +297,20 @@ docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.ya
 Migrations are additive, so the previous image runs on the newer schema. Restore
 a database backup only if data was damaged, and only after a restore drill of
 that file; it replaces every change since the dump.
+
+### Restore for real
+
+Owner-run only. It overwrites live data. Decrypt the two files as in the drill, put
+them on the VM as `/var/backups/sewasetu/restore.dump` and `restore-uploads.tar.gz`, then:
+
+```sh
+docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml stop app scheduler
+docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml exec -T db sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < /var/backups/sewasetu/restore.dump
+docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml run --rm --no-deps -T app sh -c 'tar -C /var/sewasetu -xzf -' < /var/backups/sewasetu/restore-uploads.tar.gz
+docker compose -f infrastructure/compose.yaml -f infrastructure/compose.https.yaml start app scheduler
+```
+
+Then repeat the smoke checks and delete the decrypted copies.
 
 ## 10. Reboot check (NFR-1)
 

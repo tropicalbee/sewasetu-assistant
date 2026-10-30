@@ -1,5 +1,6 @@
 """Shared application services used by web and MCP adapters."""
 import logging
+import re
 from datetime import timedelta
 import requests
 from sevasetu.config import Settings
@@ -16,12 +17,13 @@ SMS_SIMULATED_IMPORTED_BEFORE = SETTINGS.sms_simulated_imported_before
 OTP_VALIDITY_SECONDS = SETTINGS.otp_validity_seconds
 UPLOAD_DIR = SETTINGS.upload_dir
 MIN_AGE = pension.DEFAULT_POLICY.min_age
+MAX_PLAUSIBLE_AGE = pension.DEFAULT_POLICY.max_plausible_age
 SLA_DAYS = pension.DEFAULT_POLICY.sla_days
 SCHEME_DEADLINE = pension.DEFAULT_POLICY.deadline
 MONTHLY_PENSION_RUPEES = pension.DEFAULT_POLICY.monthly_amount_rupees
 BLOCKS = pension.BLOCKS
 ACTIVE_STATUSES = pension.ACTIVE_STATUSES
-sanitize = pension.sanitize
+canonical_block = pension.canonical_block
 parse_dob = pension.parse_dob
 age_on = pension.age_on
 hash_password = applications.hash_password
@@ -34,13 +36,26 @@ BENEFICIARY_EXISTS = ("an active application already exists for this bank accoun
 # Sent by both application channels after the submission commits.
 APPLICATION_RECEIVED_SMS = ("Sewa Setu: application %s received. Track at the status portal "
                             "with mobile no. and password (DOB as DDMMYYYY).")
+WINDOW_CLOSED = ("The application window closed on %d %s IST. No new application can be made "
+                 "on the portal or through the assistant."
+                 % (SCHEME_DEADLINE.day, SCHEME_DEADLINE.strftime("%B %Y at %H:%M")))
+WITHDRAW_WARNING = "The application window has closed, so you cannot apply again after withdrawing."
 
 def get_db():
     return connection.connect()
 
 def validate_application(data, doc_path):
-    policy = pension.PensionPolicy(MIN_AGE, SLA_DAYS, SCHEME_DEADLINE, MONTHLY_PENSION_RUPEES, tuple(BLOCKS))
+    policy = pension.PensionPolicy(MIN_AGE, SLA_DAYS, SCHEME_DEADLINE, MONTHLY_PENSION_RUPEES, tuple(BLOCKS),
+                                   MAX_PLAUSIBLE_AGE)
     return pension.validate_application(data, doc_path, policy=policy, clock=now_ist)
+
+def window_closed():
+    """The same instant at which the shared validator refuses new applications."""
+    return now_ist() > SCHEME_DEADLINE
+
+def valid_mobile(mobile):
+    """Ten ASCII digits: the only form token checks and SMS numbers accept."""
+    return bool(re.fullmatch(r"[0-9]{10}", mobile))
 
 def create_application(cur, mobile, cleaned):
     return applications.create_application(cur, mobile, cleaned, audit_writer=write_audit)

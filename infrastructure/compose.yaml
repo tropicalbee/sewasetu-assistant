@@ -1,9 +1,16 @@
 name: ${COMPOSE_PROJECT_NAME:-sewasetu-ai-handout}
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:15
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: ${PGDATABASE:-sewasetu}
       POSTGRES_USER: ${PGUSER:-sewasetu}
@@ -27,6 +34,7 @@ services:
       context: ..
       dockerfile: infrastructure/docker/portal.Dockerfile
     restart: unless-stopped
+    logging: *logging
     # This machine only, on both loopbacks (Windows resolves localhost to ::1 first);
     # compose.https.yaml removes both and publishes Caddy instead.
     ports:
@@ -70,6 +78,7 @@ services:
       context: ..
       dockerfile: infrastructure/docker/portal.Dockerfile
     restart: unless-stopped
+    logging: *logging
     environment:
       TZ: Asia/Kolkata
       PGHOST: db
@@ -100,6 +109,7 @@ services:
       context: ..
       dockerfile: infrastructure/docker/sms_gateway.Dockerfile
     restart: unless-stopped
+    logging: *logging
     # internal only — reached by the app over the docker network and exposed to
     # users via the app at /__gateway/ (so no second host port is needed)
     expose:

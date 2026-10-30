@@ -7,8 +7,8 @@ from fpdf import FPDF
 from sevasetu import portal
 
 def apply():
-    if portal.deadline_remaining() is None:
-        flash('The application window for this scheme has closed.')
+    if portal.window_closed():
+        flash(WINDOW_CLOSED)
         return redirect(url_for('index'))
     if request.method == 'POST':
         mobile = request.form.get('mobile', '').strip()
@@ -20,14 +20,21 @@ def apply():
         if not captcha_ok:
             flash('Security check answer is incorrect. Please try again.')
             return render_template('apply.html', captcha_q=make_captcha())
-        if len(mobile) != 10 or not mobile.isdigit():
+        if not portal.valid_mobile(mobile):
             flash('Please enter a valid 10-digit mobile number.')
             return render_template('apply.html', captcha_q=make_captcha())
-        session.clear()
         challenge = issue_limited_otp(mobile, request.remote_addr)
         if challenge is None:
+            # A second press must not lose the code already sent to this number. Any
+            # other number is the next person on a kiosk, so the last session ends.
+            same_number = session.get('apply_mobile') == mobile
+            if not same_number:
+                session.clear()
             flash(OTP_REFUSED)
+            if same_number:
+                return redirect(url_for('verify'))
             return (render_template('apply.html', captcha_q=make_captcha()), 429)
+        session.clear()
         code, challenge_id = challenge
         portal.send_sms(mobile, 'Your Sewa Setu OTP is %s. Valid for 5 minutes.' % code)
         session.permanent = True
@@ -97,6 +104,9 @@ def declaration():
     if not session.get('verified_mobile'):
         flash('Session expired. Please verify your mobile number again.')
         return redirect(url_for('apply'))
+    if portal.window_closed():
+        flash(WINDOW_CLOSED)
+        return redirect(url_for('index'))
     if request.method == 'POST':
         return handle_submission()
     data = session.get('form_data', {})
@@ -110,6 +120,9 @@ def handle_submission():
     if errors:
         flash('Please correct the following before submitting: ' + '; '.join(errors) + '.')
         return redirect(url_for('form_step', step=1))
+    if request.form.get('declaration') != 'yes':
+        flash('Please agree to the declaration before submitting.')
+        return redirect(url_for('declaration'))
     conn = portal.get_db()
     cur = conn.cursor()
     cur.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', (mobile,))
@@ -168,24 +181,35 @@ def status_login():
     if request.method == 'POST':
         mobile = request.form.get('mobile', '').strip()
         password = request.form.get('password', '')
-        conn = portal.get_db()
-        cur = conn.cursor()
-        cur.execute('SELECT password_hash FROM portal_users WHERE mobile = %s', (mobile,))
-        row = cur.fetchone()
-        cur.close()
-        conn.close()
+        if status_login_blocked(mobile, request.remote_addr):
+            flash('Too many wrong attempts for this number. Try again in 15 minutes.')
+            return (render_template('status_login.html'), 429)
+        row = None
+        if portal.valid_mobile(mobile):
+            conn = portal.get_db()
+            cur = conn.cursor()
+            cur.execute('SELECT password_hash FROM portal_users WHERE mobile = %s', (mobile,))
+            row = cur.fetchone()
+            cur.close()
+            conn.close()
         if row and row[0] == portal.hash_password(password):
-            session.clear()
-            session.permanent = True
             challenge = issue_limited_otp(mobile, request.remote_addr)
             if challenge is None:
+                same_number = session.get('pending_status_mobile') == mobile
+                if not same_number:
+                    session.clear()
                 flash(OTP_REFUSED)
+                if same_number:
+                    return redirect(url_for('status_verify'))
                 return (render_template('status_login.html'), 429)
+            session.clear()
+            session.permanent = True
             code, challenge_id = challenge
             portal.send_sms(mobile, 'Your Sewa Setu OTP is %s. Valid for 5 minutes.' % code)
             session['pending_status_mobile'] = mobile
             session['pending_status_challenge_id'] = challenge_id
             return redirect(url_for('status_verify'))
+        record_status_failure(mobile, request.remote_addr)
         flash('Mobile number or password is incorrect. The password is your date of birth as DDMMYYYY.')
     return render_template('status_login.html')
 
@@ -218,11 +242,16 @@ def view_application(app_id):
     cur = conn.cursor()
     cur.execute('SELECT application_no, applicant_name, mobile, dob, village, block, bank_account, ifsc, status, submitted_at, decided_at FROM applications WHERE id = %s AND mobile = %s', (app_id, session.get('portal_mobile')))
     row = cur.fetchone()
+    reason = None
+    if row:
+        cur.execute("SELECT note FROM audit_log WHERE application_id = %s AND action IN ('APPROVED', 'REJECTED', 'DEEMED_APPROVED') ORDER BY id DESC LIMIT 1", (app_id,))
+        decision = cur.fetchone()
+        reason = decision[0] if decision else None
     cur.close()
     conn.close()
     if not row:
         abort(404)
-    return render_template('application.html', a=row, app_id=app_id)
+    return render_template('application.html', a=row, app_id=app_id, reason=reason, can_reapply=not portal.window_closed())
 
 def withdraw_application(app_id):
     """Applicant withdraws their own PENDING application so they can apply afresh."""
@@ -237,7 +266,8 @@ def withdraw_application(app_id):
     if row:
         portal.write_audit(cur, app_id, 'WITHDRAW', 'applicant:%s' % mobile)
         conn.commit()
-        flash('Application %s has been withdrawn. You may submit a new application.' % row[0])
+        follow_up = 'The application window has closed.' if portal.window_closed() else 'You may submit a new application.'
+        flash('Application %s has been withdrawn. %s' % (row[0], follow_up))
     else:
         flash('Only a pending application can be withdrawn.')
     cur.close()
@@ -282,20 +312,21 @@ def ack_pdf(app_id):
 def reset_password():
     if request.method == 'POST':
         mobile = request.form.get('mobile', '')
-        conn = portal.get_db()
-        cur = conn.cursor()
-        cur.execute('SELECT mobile FROM portal_users WHERE mobile = %s', (mobile,))
-        row = cur.fetchone()
-        if row:
-            cur.execute('SELECT dob FROM applications WHERE mobile = %s LIMIT 1', (mobile,))
-            r2 = cur.fetchone()
-            if r2:
-                newpass = r2[0].strftime('%d%m%Y')
-                cur.execute('UPDATE portal_users SET password_hash = %s WHERE mobile = %s', (portal.hash_password(newpass), row[0]))
-                conn.commit()
-                portal.send_sms(row[0], 'Sewa Setu: your password has been reset to your date of birth (DDMMYYYY).')
-        cur.close()
-        conn.close()
+        if portal.valid_mobile(mobile) and reset_allowed(mobile, request.remote_addr):
+            conn = portal.get_db()
+            cur = conn.cursor()
+            cur.execute('SELECT mobile FROM portal_users WHERE mobile = %s', (mobile,))
+            row = cur.fetchone()
+            if row:
+                cur.execute('SELECT dob FROM applications WHERE mobile = %s LIMIT 1', (mobile,))
+                r2 = cur.fetchone()
+                if r2 and r2[0]:
+                    newpass = r2[0].strftime('%d%m%Y')
+                    cur.execute('UPDATE portal_users SET password_hash = %s WHERE mobile = %s', (portal.hash_password(newpass), row[0]))
+                    conn.commit()
+                    portal.send_sms(row[0], 'Sewa Setu: your password has been reset to your date of birth (DDMMYYYY).')
+            cur.close()
+            conn.close()
         flash('If the mobile number exists, the password has been reset and sent by SMS.')
     return render_template('reset.html')
 
@@ -315,8 +346,9 @@ def register_routes(app):
 
 from sevasetu.auth import simulated_sms
 from sevasetu.auth.browser import citizen_session_verified, current_officer
-from sevasetu.auth.limits import issue_limited_otp
+from sevasetu.auth.limits import issue_limited_otp, record_status_failure, reset_allowed, status_login_blocked
 
 OTP_REFUSED = ('Wait one minute before requesting another OTP. If this keeps happening, '
                'this device has requested too many OTPs; try again later.')
+WINDOW_CLOSED = 'The application window for this scheme has closed.'
 from sevasetu.database.connection import transaction

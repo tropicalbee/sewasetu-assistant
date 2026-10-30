@@ -18,14 +18,15 @@ def protect_browser_actions():
     if request.method == 'POST' and request.path not in ('/oauth/token', '/oauth/register', '/oauth/revoke'):
         expected = session.get('csrf_token', '')
         supplied = request.form.get('csrf_token', '')
-        if not expected or not secrets.compare_digest(expected, supplied):
+        if not expected or not secrets.compare_digest(expected.encode(), supplied.encode()):
             abort(400, description='Security token expired. Reload this page and try again.')
 
 def private_browser_headers(response):
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'no-referrer'
     response.headers['X-Frame-Options'] = 'DENY'
-    if request.path.startswith(('/oauth/', '/agent-upload/', '/admin', '/status', '/application', '/ack', '/__gateway', '/verify')):
+    if request.path.startswith(('/oauth/', '/agent-upload/', '/admin', '/status', '/application', '/ack', '/__gateway', '/verify',
+                                '/apply', '/form', '/upload', '/declaration')):
         response.headers['Cache-Control'] = 'no-store'
     return response
 

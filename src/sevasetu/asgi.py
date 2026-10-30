@@ -6,6 +6,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
 from starlette.middleware.wsgi import WSGIMiddleware
 from starlette.routing import Mount, Route
 from pydantic import AnyHttpUrl
@@ -15,6 +16,49 @@ from sevasetu.auth import oauth
 from sevasetu.mcp.common import PortalTokenVerifier, enabled_blocks
 from sevasetu.mcp.citizen import INSTRUCTIONS as CITIZEN_INSTRUCTIONS, register_tools as citizen_tools
 from sevasetu.mcp.officer import INSTRUCTIONS as OFFICER_INSTRUCTIONS, register_tools as officer_tools
+
+# Above Flask's 6 MB limit, so its friendly upload message still appears first.
+MAX_BODY_BYTES = 7 * 1024 * 1024
+
+
+class BodyTooLarge(Exception):
+    pass
+
+
+class BodyLimit:
+    """Refuse oversized requests here: the WSGI adapter buffers a whole body before Flask runs."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        declared = dict(scope["headers"]).get(b"content-length", b"")
+        if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+            await self.refuse(send)
+            return
+        received = 0
+
+        async def counted():
+            nonlocal received
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > MAX_BODY_BYTES:
+                raise BodyTooLarge
+            return message
+
+        try:
+            await self.app(scope, counted, send)
+        except BodyTooLarge:
+            await self.refuse(send)
+
+    @staticmethod
+    async def refuse(send):
+        await send({"type": "http.response.start", "status": 413,
+                    "headers": [(b"content-type", b"text/plain"), (b"content-length", b"19")]})
+        await send({"type": "http.response.body", "body": b"Request too large.\n"})
 
 
 def make_server(role, register, instructions):
@@ -53,7 +97,7 @@ def create_application():
         routes.append(Route("/mcp/" + role, endpoint=child))
         routes.append(Route("/.well-known/oauth-protected-resource/mcp/" + role, endpoint=child))
     routes.append(Mount("/", app=WSGIMiddleware(portal_app)))
-    return Starlette(routes=routes, lifespan=lifespan)
+    return Starlette(routes=routes, lifespan=lifespan, middleware=[Middleware(BodyLimit)])
 
 
 application = create_application()

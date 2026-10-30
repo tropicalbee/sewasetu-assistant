@@ -19,7 +19,7 @@ RESULT_KEYS = {"ok", "eligible", "can_submit", "has_more", "age", "total", "page
 STATUSES = {"PENDING", "APPROVED", "REJECTED", "WITHDRAWN", "DEEMED_APPROVED"}
 AUDIT_ACTIONS = {"SUBMIT", "APPROVED", "REJECTED", "WITHDRAW", "DEEMED_APPROVED"}
 ERROR_CODES = {"forbidden", "invalid_input", "invalid_document", "confirmation_required",
-               "validation_failed", "active_application_exists", "duplicate_beneficiary", "unsupported_block",
+               "validation_failed", "window_closed", "active_application_exists", "duplicate_beneficiary", "unsupported_block",
                "not_found", "ambiguous", "not_withdrawable", "not_pending", "deemed_approval_due", "unavailable",
                "mcp_tool_error", "unstructured_tool_result", "unexpected_tool_error"}
 TOOLS = {"initialize", "citizen_scheme_info", "citizen_check_eligibility",

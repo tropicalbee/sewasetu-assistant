@@ -30,7 +30,7 @@ def consume_otp(mobile, code, challenge_id=None):
             return False
         age = (datetime.now() - row[2]).total_seconds()
         valid = (0 <= age <= portal.OTP_VALIDITY_SECONDS and
-                 secrets.compare_digest(row[1], code))
+                 secrets.compare_digest(row[1].encode(), code.encode()))
         cur.execute("UPDATE otps SET attempts = attempts + 1, consumed_at = %s WHERE id = %s",
                     (datetime.now() if valid else None, row[0]))
         return valid

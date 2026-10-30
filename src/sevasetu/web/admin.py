@@ -88,7 +88,7 @@ def _admin_decide(app_id, new_status, note):
     if not officer:
         abort(403)
     note = (note or '').strip()
-    if not note or len(note) > 500:
+    if not note or len(note) > 500 or '\x00' in note:
         flash('Record a reason of 1 to 500 characters for this decision.')
         return redirect(url_for('admin_view', app_id=app_id))
     actor = officer.username

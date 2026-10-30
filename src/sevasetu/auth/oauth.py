@@ -139,13 +139,13 @@ def mint_access_token(subject, role, scope, audience, client_id, ttl=None, kind=
     return jwt.encode(claims, priv, algorithm="RS256", headers={"kid": kid}), claims
 
 
-def verify_token(token, audience):
+def verify_token(token, audience, verify_exp=True):
     """Verify a token issued by this portal for `audience`. Returns claims or None.
     Services elsewhere do the same with the JWKS; this is the in-process shortcut."""
     kid, priv = signing_key()
     try:
         return jwt.decode(token, priv.public_key(), algorithms=["RS256"],
-                          audience=audience, issuer=ISSUER)
+                          audience=audience, issuer=ISSUER, options={"verify_exp": verify_exp})
     except jwt.PyJWTError:
         return None
 
@@ -195,6 +195,11 @@ def _cors(resp):
 # ---------------------------------------------------------------------------
 
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "[::1]", "::1")
+# Stored per client or request for anonymous callers, so each is bounded.
+# 500 is the width of oauth_codes.redirect_uri.
+MAX_REDIRECT_URIS = 10
+MAX_REDIRECT_URI_LENGTH = 500
+MAX_STATE_LENGTH = 2048
 
 
 def redirect_allowed(registered, uri):
@@ -286,6 +291,9 @@ def register():
     if not isinstance(uris, list) or not uris or not all(isinstance(u, str) for u in uris):
         return jsonify({"error": "invalid_redirect_uri",
                         "error_description": "redirect_uris must be a non-empty list"}), 400
+    if len(uris) > MAX_REDIRECT_URIS or any(len(u) > MAX_REDIRECT_URI_LENGTH for u in uris):
+        return jsonify({"error": "invalid_redirect_uri",
+                        "error_description": "too many redirect URIs, or one is too long"}), 400
     for u in uris:
         try:
             p = urlparse(u)
@@ -372,6 +380,10 @@ def _update_request(rid, **cols):
 
 @oauth.get("/oauth/authorize")
 def authorize():
+    from sevasetu.auth.limits import authorize_allowed
+    if not authorize_allowed(request.remote_addr):
+        return render_template("oauth_error.html", error="Too many requests",
+                               detail="Please try again later."), 429
     q = request.args
     client_id = q.get("client_id", "")
     redirect_uri = q.get("redirect_uri", "")
@@ -383,6 +395,8 @@ def authorize():
         return render_template("oauth_error.html", error="Bad redirect URI",
                                detail="redirect_uri is not one the application registered."), 400
     state = q.get("state")
+    if state and len(state) > MAX_STATE_LENGTH:
+        return _err_redirect(redirect_uri, None, "invalid_request", "state is too long")
     if q.get("response_type") != "code":
         return _err_redirect(redirect_uri, state, "unsupported_response_type", "only code is supported")
     import re
@@ -436,9 +450,11 @@ def login():
                 else:
                     flash("Invalid, expired or used OTP. After five attempts, request a new OTP.")
             else:
-                _update_request(rid, subject=None, pending_mobile=None, pending_challenge_id=None)
+                _update_request(rid, subject=None)
                 mobile = request.form.get("mobile", "").strip()
-                if len(mobile) != 10 or not mobile.isdigit():
+                if not portal.valid_mobile(mobile):
+                    _update_request(rid, pending_mobile=None, pending_challenge_id=None)
+                    req["pending_mobile"] = None
                     flash("Please enter a valid 10-digit mobile number.")
                 else:
                     from sevasetu.auth.limits import issue_limited_otp
@@ -446,8 +462,15 @@ def login():
                     if challenge is None:
                         flash("Wait one minute before requesting another OTP. If this keeps happening, "
                               "this device has requested too many OTPs; try again later.")
+                        # A second press keeps the code already sent; re-read, as the
+                        # first press may have finished since. A new number starts over.
+                        req = _load_request(rid) or req
+                        if req["pending_mobile"] != mobile:
+                            _update_request(rid, pending_mobile=None, pending_challenge_id=None)
+                            req["pending_mobile"] = None
                         return render_template("oauth_login.html", rid=rid, role=role,
-                            client_name=req["params"]["client_name"], pending_mobile=None), 429
+                            client_name=req["params"]["client_name"], pending_mobile=req["pending_mobile"],
+                            sms_panel=simulated_sms.panel_for(req["pending_mobile"])), 429
                     code, challenge_id = challenge
                     portal.send_sms(mobile, "Your Sewa Setu OTP is %s. Valid for 5 minutes." % code)
                     _update_request(rid, pending_mobile=mobile, pending_challenge_id=challenge_id)
@@ -480,7 +503,7 @@ def consent():
                        (rid + "|" + req["subject"] + "|" + str(req["pending_challenge_id"])).encode(),
                        hashlib.sha256).hexdigest()
     if request.method == "POST":
-        if not secrets.compare_digest(binding, request.form.get("consent_binding", "")):
+        if not secrets.compare_digest(binding.encode(), request.form.get("consent_binding", "").encode()):
             return render_template("oauth_error.html", error="Sign-in changed", detail="Reload the consent page and check who is signing in."), 400
         if request.form.get("decision") != "allow":
             _update_request(rid, subject=None)
@@ -623,18 +646,31 @@ def token():
 
 @oauth.post("/oauth/revoke")
 def revoke():
-    """RFC 7009: a client signs the person out by revoking its refresh token. Access
-    tokens are short-lived JWTs and simply expire."""
+    """RFC 7009: a client signs the person out by revoking either of its tokens.
+    An access token names its grant, and MCP requests check that grant, so both
+    end the sign-in at once."""
     f = request.form
     tok = f.get("token", "")
+    grant_id = _grant_of_access_token(tok)
     from sevasetu.database.connection import transaction
     with transaction() as (_, cur):
-        cur.execute("SELECT grant_id FROM oauth_refresh_tokens WHERE token_hash = %s", (hashlib.sha256(tok.encode()).hexdigest(),))
-        row = cur.fetchone()
-        if row:
-            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("grant:" + row[0],))
-            cur.execute("UPDATE oauth_refresh_tokens SET revoked_at = %s WHERE grant_id = %s AND revoked_at IS NULL", (datetime.now(), row[0]))
+        if grant_id is None:
+            cur.execute("SELECT grant_id FROM oauth_refresh_tokens WHERE token_hash = %s", (hashlib.sha256(tok.encode()).hexdigest(),))
+            row = cur.fetchone()
+            grant_id = row[0] if row else None
+        if grant_id is not None:
+            cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("grant:" + grant_id,))
+            cur.execute("UPDATE oauth_refresh_tokens SET revoked_at = %s WHERE grant_id = %s AND revoked_at IS NULL", (datetime.now(), grant_id))
     return ("", 200)
+
+
+def _grant_of_access_token(tok):
+    # An expired access token still names a sign-in that may be live.
+    for role in SCOPES:
+        claims = verify_token(tok, ISSUER + "/mcp/" + role, verify_exp=False)
+        if claims and isinstance(claims.get("gid"), str):
+            return claims["gid"]
+    return None
 
 
 def _revoke_grants(subject, token_hash=None):

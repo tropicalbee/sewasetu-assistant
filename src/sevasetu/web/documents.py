@@ -2,7 +2,7 @@
 import hashlib
 import math
 from datetime import datetime
-from flask import request, render_template
+from flask import flash, request, render_template
 
 EXPIRED = 'This link has expired. Ask your assistant for a new one.'
 ATTACHED = 'Your document is attached. Go back to your assistant to check and submit your application.'
@@ -42,10 +42,13 @@ def upload_response(state, status, error=None, expires_at=None):
     return (text + '\n', status, {'Content-Type': 'text/plain; charset=utf-8'})
 
 def request_too_large(exc):
-    """A body over MAX_CONTENT_LENGTH gets the validator's size message on the upload link."""
+    """A body over MAX_CONTENT_LENGTH gets the validator's size message on both upload pages."""
+    from sevasetu.documents import SIZE_MESSAGE
+    if request.endpoint == 'upload':
+        flash(SIZE_MESSAGE)
+        return (render_template('upload.html'), 400)
     if request.endpoint != 'agent_upload':
         return exc
-    from sevasetu.documents import SIZE_MESSAGE
     # Nothing was read or stored, so the ticket stays usable.
     return upload_response('ready', 400, error=SIZE_MESSAGE)
 

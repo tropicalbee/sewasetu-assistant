@@ -26,7 +26,9 @@ and follow it up. The citizen may be helped by a family member or a CSC operator
 on a shared phone or kiosk. Use short, plain sentences and confirm one detail at a time.
 
 To apply:
-1. citizen_scheme_info for the current rules, deadline and assistant blocks.
+1. citizen_scheme_info for the current rules, deadline and assistant blocks. If
+   window_open is false, tell them applications have closed and do not collect
+   details; status checks still work.
 2. citizen_check_eligibility with date of birth (DD/MM/YYYY) and block.
 3. citizen_prepare_document_upload, then ask the citizen to open the link and
    upload the age proof themselves. Never ask for the document, OTPs or passwords.
@@ -98,12 +100,20 @@ def _application_data(data):
         value = value.strip()
         if field in ("bank_account", "ifsc"):
             value = re.sub(r"[\s-]", "", value)
+        if field == "block":
+            value = portal.canonical_block(value)
         if len(value) > limit:
             raise ToolError(
                 "invalid_input", "%s must be at most %d characters." % (field, limit)
             )
         normalized[field] = value
     return normalized
+
+
+def _refuse_when_closed():
+    """Name the closure first; a document error would send the citizen back to upload."""
+    if portal.window_closed():
+        raise ToolError("window_closed", portal.WINDOW_CLOSED)
 
 
 def _pilot_block(block):
@@ -178,7 +188,7 @@ def citizen_scheme_info() -> dict[str, Any]:
         "decision_sla_days": portal.SLA_DAYS,
         "deemed_approval": "Pending applications stand approved after the statutory SLA.",
         "application_deadline": portal.SCHEME_DEADLINE.isoformat() + "+05:30",
-        "window_open": portal.now_ist() <= portal.SCHEME_DEADLINE,
+        "window_open": not portal.window_closed(),
         "enabled_blocks": list(enabled_blocks()),
         "required_fields": ["applicant_name", "dob", "village", "block", "bank_account"],
         "dob_format": "DD/MM/YYYY",
@@ -191,7 +201,8 @@ def citizen_scheme_info() -> dict[str, Any]:
             "handoff": "Upload on the portal using citizen_prepare_document_upload; use its document ID.",
         },
         "active_application_policy": "One pending, approved or deemed-approved application per verified mobile number. A shared family number cannot hold multiple active applications.",
-        "withdrawal_policy": "Only a pending application can be withdrawn, after explicit confirmation.",
+        "withdrawal_policy": "Only a pending application can be withdrawn, after explicit confirmation."
+                             + (" " + portal.WITHDRAW_WARNING if portal.window_closed() else ""),
         "submission_policy": "Preview the details and obtain the citizen's agreement to the declaration.",
     }
 
@@ -232,6 +243,7 @@ def citizen_prepare_document_upload() -> dict[str, Any]:
     portal confirms upload, pass its document_id to preview and submission.
     """
     principal = current_principal("citizen")
+    _refuse_when_closed()
     return {"ok": True, **issue_document_ticket(principal.identity)}
 
 
@@ -244,6 +256,7 @@ def citizen_preview_application(data: ApplicationData, document_id: str) -> dict
     Identity is the signed-in citizen. document_id must be their completed portal upload.
     """
     principal = current_principal("citizen")
+    _refuse_when_closed()
     normalized = _application_data(data)
     _pilot_block(normalized["block"])
     with transaction() as (_, cur):
@@ -273,6 +286,7 @@ def citizen_submit_application(data: ApplicationData, document_id: str, declarat
     citizen's portal-uploaded document ID. An existing active application prevents submission.
     """
     principal = current_principal("citizen")
+    _refuse_when_closed()
     if declaration_confirmed is not True:
         raise ToolError("confirmation_required", "The citizen must explicitly agree to the declaration before submission.")
     normalized = _application_data(data)
@@ -359,12 +373,16 @@ def citizen_application_status(application_id: StrictInt | None = None, applicat
             (row[0],),
         )
         audit = cur.fetchall()
-    return {
+    result = {
         "ok": True,
         "application": _summary(row),
         "assistant_can_withdraw": row[4] == "PENDING" and row[3] in enabled_blocks(),
+        "can_reapply": row[4] in ("WITHDRAWN", "REJECTED") and not portal.window_closed(),
         "history": [{"action": entry[0], "note": entry[1], "at": _iso(entry[2])} for entry in audit],
     }
+    if portal.window_closed() and row[4] == "PENDING":
+        result["withdraw_warning"] = portal.WITHDRAW_WARNING
+    return result
 
 
 @safe_tool
@@ -376,7 +394,8 @@ def citizen_withdraw_application(application_id: StrictInt, confirmed: StrictBoo
     principal = current_principal("citizen")
     _application_id(application_id)
     if confirmed is not True:
-        raise ToolError("confirmation_required", "Ask the citizen to explicitly confirm withdrawal of this application.")
+        warning = " " + portal.WITHDRAW_WARNING if portal.window_closed() else ""
+        raise ToolError("confirmation_required", "Ask the citizen to explicitly confirm withdrawal of this application." + warning)
     with transaction() as (_, cur):
         cur.execute(
             "UPDATE applications SET status = 'WITHDRAWN', decided_at = %s, decided_by = 'APPLICANT' "
@@ -387,7 +406,8 @@ def citizen_withdraw_application(application_id: StrictInt, confirmed: StrictBoo
         if not row:
             raise ToolError("not_withdrawable", "Only your own pending application in a pilot block can be withdrawn.")
         portal.write_audit(cur, application_id, "WITHDRAW", "applicant:%s" % principal.identity)
-    return {"ok": True, "application_id": application_id, "application_no": row[0], "status": "WITHDRAWN"}
+    return {"ok": True, "application_id": application_id, "application_no": row[0], "status": "WITHDRAWN",
+            "can_reapply": not portal.window_closed()}
 
 
 def register_tools(server):

@@ -47,13 +47,17 @@ class Settings:
         key = os.getenv("SECRET_KEY", "")
         if urlparse(base).scheme == "https" and len(key) < 32:
             raise ValueError("Set SECRET_KEY to a private value of at least 32 characters for HTTPS")
+        admin_password = os.getenv("ADMIN_PASSWORD", "")
+        # Empty disables the login. This one account can read every OTP in the simulated gateway.
+        if urlparse(base).scheme == "https" and 0 < len(admin_password) < 16:
+            raise ValueError("Set ADMIN_PASSWORD to at least 16 characters for HTTPS")
         simulated, imported_before = _simulated_sms_settings()
         if simulated and urlparse(gateway).hostname not in SIMULATOR_HOSTS:
             # The panel shows the gateway's inbox; never a real provider's.
             raise ValueError("SMS_SIMULATED=true requires SMS_GATEWAY_URL to be the internal simulator (smsgw or localhost)")
         return cls(public_base_url=base, secret_key=key or secrets.token_hex(32),
                    admin_username=admin_username,
-                   admin_password=os.getenv("ADMIN_PASSWORD", ""),
+                   admin_password=admin_password,
                    sms_gateway_url=gateway,
                    upload_dir=str(Path(os.getenv("UPLOAD_DIR", "local-data/uploads")).resolve()),
                    sms_simulated=simulated, sms_simulated_imported_before=imported_before)

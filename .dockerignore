@@ -5,6 +5,7 @@
 local-data
 tests
 .env
+**/.env
 *.log
 security-review-*
 security-transition-*
