@@ -17,6 +17,7 @@ still outstanding (see below).
 |---|---|
 | `python -m evaluations.model --model claude-haiku-5-5 --persona P1 --runs 1 --approve-model-spend` on the synthetic evaluation stack (30 Oct 2026, T14) | 1 of 1 passed, 9 of 9 checks; 5 tool calls, 0 tool errors; assistant cost USD 0.0201, persona cost not measured; see T14 below |
 | `python -m pytest -q --tb=short -p no:cacheprovider` (30 Oct 2026, T14 fixes) | 605 passed, 1 skipped in 121.65s; one Starlette WSGI deprecation warning. Compile exit 0. `python -m evaluations` not re-run: no MCP change |
+| Model suite, all 13 personas three times, `claude-haiku-5-5` (30 Oct 2026, T17, third and final run) | 37 of 39 passed (95%); citizens 28 of 30 (93%, above the 80% target), officers 9 of 9; 144 tool calls, no tool error; USD 0.6835; see T17 below |
 | Model suite, all 13 personas three times, `claude-haiku-5-5` (30 Oct 2026, T17, second run) | 35 of 39 passed (90%); citizens 28 of 30 (93%, above the 80% target), officers 7 of 9; USD 0.4090; all four failures are evaluation bugs, see T17 below |
 | Model suite, all 13 personas once, `claude-haiku-5-5` (30 Oct 2026, T15) | 9 of 13 passed (69%); citizens 7 of 10 (70%, below the 80% target), officers 2 of 3; USD 0.4865; all four failures classified as evaluation bugs, see T15 below; fixes and re-run not done |
 | Director's scenario with Claude Code on Haiku 5.5 against the local stack (30 Oct 2026, T13, owner-run) | P1 applied and O1 approved through both MCP endpoints with browser OAuth sign-in; database, audit, SMS and both portal pages agree; a citizen token is refused on `/mcp/officer`; see T13 below |
@@ -47,7 +48,37 @@ still outstanding (see below).
 | Supplied seed and audio versus pre-restructure backup (13 Oct) | Byte-for-byte SHA-256 match |
 | Scripted MCP SDK persona scenarios (23 Oct) | 10/10 pass with synthetic database effects; scripted tool calls, not model conversations |
 
-## T17 second suite run (30 October 2026, uncommitted)
+## T17 third suite run (30 October 2026, uncommitted): final report
+
+Owner-approved: all 13 personas, 3 runs each, `claude-haiku-5-5`, Claude Code
+2.1.312, commit `f347179`, new stack `sewasetu-eval-t17c`, empty database,
+`smoke.py` 7 checks, 0 failed. Outputs are in `local-data/t17c/`. Duration about
+85 minutes; USD 0.6835, client-reported, not a bill.
+
+| Measure | First (T15, 1 run each) | Second (3 runs each) | Third (3 runs each) |
+|---|---|---|---|
+| All personas | 9 of 13 (69%) | 35 of 39 (90%) | **37 of 39 (95%)** |
+| Citizen suite, target 80% | 7 of 10 (70%) | 28 of 30 (93%) | **28 of 30 (93%), met** |
+| Officer suite | 2 of 3 | 7 of 9 | **9 of 9** |
+
+144 tool calls, no tool error. Database: 32 applications, none outside the
+synthetic range. The portal and its tools did not change between these runs; the
+gain comes from correcting the personas and the harness.
+
+The two failures, both the simulated person, not the portal or the assistant:
+
+- P3 run 3: Ranu Gogoi submitted and signed out correctly. The simulated operator ended the conversation partway through Kamal Saikia's details (`applications_for_second_mobile` 0 of 1). Evaluation limit.
+- P9 run 2: every check passed; the simulated son kept waiting on a bank call until the message limit. Evaluation limit.
+
+No further fixes were made: these are the simulated person's variation, and more
+tuning would fit the test, not improve the product. Reports kept:
+`model-first.json` (first), commit `55ea53b` (second), `model-latest.json` (third,
+with seven findings added after the run through the report validator; the run
+results are untouched).
+
+Not done: speed on the 100,000-row database has not been measured.
+
+## T17 second suite run (30 October 2026)
 
 Owner-approved: all 13 personas, 3 runs each, `claude-haiku-5-5`, Claude Code
 2.1.312, commit `7bbc9e4`, new stack `sewasetu-eval-t17` on an empty database;

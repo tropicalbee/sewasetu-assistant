@@ -352,12 +352,12 @@ problems without weakening rules, then re-run. Record findings and before/after
 pass rates in the report and STATUS.md.
 
 **Acceptance criteria:**
-- [ ] Both the first and final reports kept; numbers quoted exactly
-- [ ] Each fix has a deterministic regression test
-- [x] Citizen-suite pass rate reported against the 80% target, met or not (second run: 28 of 30, 93%, met; see STATUS)
+- [x] Both the first and final reports kept; numbers quoted exactly (see STATUS)
+- [x] Each fix has a deterministic regression test
+- [x] Citizen-suite pass rate reported against the 80% target, met or not (final run: 28 of 30, 93%, met; see STATUS)
 
 **Verification:**
-- [ ] **Human-approved** suite runs; full suite passes after fixes
+- [x] **Human-approved** suite runs; full suite passes after fixes (628 passed, 1 skipped)
 
 **Dependencies:** T15, T16
 **Files:** `src/sevasetu/mcp/citizen.py`, `src/sevasetu/mcp/officer.py`, `evaluations/reports/`, `docs/STATUS.md`
